@@ -70,6 +70,20 @@ participantes como `participant`, para que el relay no genere menciones con ello
 en el chat: los mensajes con un enlace `buzz://plugin?id=uds.calendar&…` los dibuja el plugin como tarjeta
 con confirmaciones.
 
+## Tickets: mejoras de esta fork (rama `nonopp/main`)
+
+Cambios propios sobre la versión original (issues #1 y #2 en el repositorio de origen):
+
+- **i18n**: interfaz en **inglés por defecto**, alemán y español. El idioma sale de `navigator.language` (`detectLocale`) y se puede cambiar con un selector en el tablero.
+- **Markdown en las descripciones**: la descripción se renderiza como Markdown en la tarjeta y en la vista previa del diálogo. Los `https://` ya salen clicables.
+- **Enlaces `buzz://` clicables**: el Markdown del host solo autolinkea `http(s)`/`mailto`, así que el plugin convierte los `buzz://…` sueltos en enlaces Markdown antes de renderizar (sin tocar bloques de código ni enlaces ya hechos) y le pasa la `session` del relay al componente `Markdown`, que es lo que exige el host para navegar a `buzz://`.
+- **`https://…/open/…` → `buzz://` al pegar**: si pegas en la descripción un enlace de la comunidad como
+  `https://<relay>/open/message?channel=…&id=…&thread=…`, se guarda como
+  `buzz://message?channel=…&id=…&thread=…` (y `/open/channel/<id>` → `buzz://channel/<id>`), igual que hace el composer de Buzz.
+  La forma canónica del esquema es `buzz://message?channel=…&id=…&thread=…`: sustituir `https://` por `buzz:` delante del dominio **no** vale (`buzz://<dominio>/open/…` da error: el esquema no lleva el dominio dentro).
+
+Para instalar esta versión: Add from Git con `https://github.com/nonopp/buzz-artefakte`, carpeta `tickets/dist`.
+
 ---
 
 *Traducción al español del `README.md` (original en alemán, `README.md`). Ante cualquier discrepancia manda el original.*
