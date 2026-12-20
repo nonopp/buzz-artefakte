@@ -18,7 +18,7 @@ Los plugins ya compilados están versionados en `whiteboard/dist`, `sheets/dist`
 
 ## Instalación
 
-Buzz Desktop → Settings → Plugins → Manage plugins → Add from Git, una vez por plugin:
+Buzz Desktop → **Settings…** (menú **Buzz → Settings…** o **⌘ + ,**; no está en la barra de abajo) → Plugins → Gestionar plugins → Añadir desde Git, una vez por plugin:
 
 | Plugin | Repositorio | Carpeta |
 |---|---|---|

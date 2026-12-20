@@ -24,7 +24,7 @@ An **artifact** is an object that lives **inside a channel**, stored as a NIP-AR
 
 ## Installation
 
-**Settings → Plugins → Manage plugins → Add from Git**, once per plugin:
+**Settings → Plugins → Manage plugins → Add from Git** (menu **Buzz → Settings…** or **⌘ + ,**), once per plugin:
 
 | Plugin | Repository | Folder |
 |---|---|---|

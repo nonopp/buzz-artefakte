@@ -31,6 +31,12 @@ Under the hood it is **Nostr**: every message is signed with the key of whoever 
 - **Work with artefacts**: boards, presentations, sheets, calendars and tickets that live in the channel.
 - **Give agents context**: memory, attention, instructions and interests.
 
+## Where the settings are
+
+> **The settings are not in the bottom bar.** The **+** at the bottom only creates. Settings open from the system **menu bar**: on macOS, the **Buzz** menu at the top left (next to the Apple logo) → **Settings…**. Direct shortcut: **⌘ + ,** (Command and comma). They are not in a right-click menu, nor behind a gear inside the window.
+>
+> Inside are the usual tabs: **Plugins** (install, update, enable), **Agents**, **Notifications**, **Identity**, **Appearance**, **Community**… Everything this wiki calls "Settings → Something" is reached from there.
+
 ## How to follow the course
 
 - Chapter 2: how you get in, with which identity and in which community.

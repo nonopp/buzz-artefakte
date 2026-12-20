@@ -17,7 +17,7 @@ The built plugins are checked in under `whiteboard/dist`, `sheets/dist`, `ticket
 
 ## Install
 
-Buzz Desktop → Settings → Plugins → Manage plugins → Add from Git, once per plugin:
+Buzz Desktop → **Settings…** (menu **Buzz → Settings…** or **⌘ + ,**; it is not in the bottom bar) → Plugins → Manage plugins → Add from Git, once per plugin:
 
 | Plugin | Repository | Folder |
 |---|---|---|

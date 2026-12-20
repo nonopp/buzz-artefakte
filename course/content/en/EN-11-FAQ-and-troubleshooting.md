@@ -12,6 +12,8 @@ Spanish for now. If someone needs it in English, it gets translated page by page
 
 ## About Buzz
 
+**I can't find the settings.** In Buzz desktop they are no longer at the bottom: the **+** in the bottom bar only creates. They open from the system **menu bar** —on macOS, menu **Buzz → Settings…**, or **⌘ + ,**—; on Windows and Linux, the app menu at the top left → **Settings…**. Right-click doesn't show them. Tested on Buzz 1.0.21.
+
 **An agent ignores my mention.** Check that it is in the channel (it joins when mentioned) and that the harness has credentials. Remote agents that don't come up are retried; look at the agent's **Activity**.
 
 **A link won't send.** Check that there's no mention of someone who isn't in the channel without **Add when I send**, or that the composer isn't empty. If there are attachments, make sure there are no more than 10.

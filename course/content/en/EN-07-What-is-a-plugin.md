@@ -23,7 +23,7 @@ The app provides the navigation, the settings, the installation and the error bo
 
 ### 1. From Git (the usual way)
 
-**Settings → Plugins → Manage plugins → Add from Git** and fill in:
+**Settings → Plugins → Manage plugins → Add from Git** (open Settings with the **Buzz → Settings…** menu or **⌘ + ,**; see chapter 1) and fill in:
 
 | Field | What to put |
 |---|---|

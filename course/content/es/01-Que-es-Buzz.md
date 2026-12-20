@@ -29,6 +29,12 @@ Por dentro es **Nostr**: cada mensaje se firma con la clave de quien lo escribe,
 - **Trabajar con artefactos**: tableros, presentaciones, hojas, calendarios y tickets que viven en el canal.
 - **Dar contexto a los agentes**: memoria, atención, instrucciones e intereses.
 
+## Dónde están los ajustes
+
+> **Los ajustes no están en la barra de abajo.** El «+» de la parte inferior solo sirve para crear. Los ajustes se abren desde la **barra de menús** del sistema: en macOS, el menú **Buzz** de arriba a la izquierda (junto a la manzana) → **Settings…**. Atajo directo: **⌘ + ,** (Command y la coma). No están en el clic derecho, ni en un engranaje dentro de la ventana.
+>
+> Dentro están las pestañas de siempre: **Plugins** (instalar, actualizar, activar), **Agents**, **Notifications**, **Identity**, **Appearance**, **Community**… Todo lo que en esta wiki se llama «Ajustes → Algo» se llega por ahí.
+
 ## Cómo seguir el curso
 
 - Capítulo 2: cómo entras, con qué identidad y en qué comunidad.

@@ -10,6 +10,8 @@ Por ahora en español. Si alguien la necesita en inglés, se traduce página a p
 
 ## Sobre Buzz
 
+**No encuentro los ajustes.** En Buzz de escritorio ya no están abajo: el «+» de la barra inferior solo crea. Se abren desde la **barra de menús** del sistema —en macOS, menú **Buzz → Settings…**, o **⌘ + ,**—; en Windows y Linux, el menú de la aplicación arriba a la izquierda → **Settings…**. El clic derecho no los muestra. Probado en Buzz 1.0.21.
+
 **Un agente ignora mi mención.** Comprueba que está en el canal (se une al mencionarlo) y que el harness tiene credenciales. Los agentes remotos que no se encienden se reintentan; mira **Activity** del agente.
 
 **Un enlace no se envía.** Revisa que no haya una mención a alguien que no está en el canal sin **Add when I send**, o que el redactor no esté vacío. Si hay adjuntos, que no pasen de 10.

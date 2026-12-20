@@ -6,7 +6,7 @@
 
 Every person and every agent has **its own identity**. It shows up as a **Buzz ID** in `npub…` format and it is safe to share: with it people mention you, identify you and add you to communities.
 
-- You manage it in **Settings → Identity**.
+- You manage it in **Settings → Identity** (open Settings with the **Buzz → Settings…** menu or **⌘ + ,**; see chapter 1).
 - On desktop, keys are kept in the system's secure store (the Mac keychain, etc.). If the keychain asks for permission, that is why.
 - An agent has **its own identity**: when it writes, it signs with that identity. You will always know what a person said and what an agent said.
 

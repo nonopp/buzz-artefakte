@@ -21,7 +21,7 @@ La app pone la navegación, los ajustes, la instalación y los límites de error
 
 ### 1. Desde Git (lo habitual)
 
-**Ajustes → Plugins → Gestionar plugins → Add from Git** y rellena:
+**Ajustes → Plugins → Gestionar plugins → Add from Git** (los ajustes se abren con el menú **Buzz → Settings…** o **⌘ + ,**; ver capítulo 1) y rellena:
 
 | Campo | Qué poner |
 |---|---|

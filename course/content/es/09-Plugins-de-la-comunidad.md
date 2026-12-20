@@ -22,7 +22,7 @@ Un **artefacto** es un objeto que vive **dentro de un canal**, guardado como un 
 
 ## Instalación
 
-**Ajustes → Plugins → Gestionar plugins → Add from Git**, una vez por plugin:
+**Ajustes → Plugins → Gestionar plugins → Add from Git** (menú **Buzz → Settings…** o **⌘ + ,**), una vez por plugin:
 
 | Plugin | Repositorio | Carpeta |
 |---|---|---|

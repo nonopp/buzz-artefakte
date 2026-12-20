@@ -11,7 +11,8 @@
 
 - **One board per channel**: tickets are stored as `buzz.task` tasks (NIP-AR artifacts, kind `45010`) of the channel.
 - **Global "All channels" board**: brings together the tickets from every channel you're in.
-- **Four columns**: Open, In progress, Done and Canceled. You change status by **dragging** the card or from the card's `…` menu.
+- **Four columns**: Open, In progress, Done and Cancelled. The status changes by **dragging** the card or from the card's `…` menu.
+- **Manual order within a column**: drag a card onto the upper or lower half of another one (a coloured line shows where it will land) or use **↑ Move up / ↓ Move down** in the `…` menu. Dropping on the column background sends it to the end. New tickets appear on top; the order is stored on the ticket itself (`order` tag) and everybody in the channel sees it.
 - **Card**: short ID (`#a1b2c3`), title, first lines of the description, creator, last editor, assignees and, if it's a sub-ticket, a link to the parent with the progress (e.g. *2 of 3 done*).
 - **Ticket dialog**: title, description, status, assignees (max **4**), parent, **+ Subticket**, **Cancel ticket** and copy ID.
 - **Search** by title or by `#ID`, plus an **Only mine** filter.
@@ -70,10 +71,10 @@ Install it, **reload Buzz** (⌘R) and open **Tickets** from a channel's `…` m
 
 ## Status and pending work
 
-Improvements already in `nonopp/main`: i18n, display order, Markdown, `buzz://` + paste, and the link session. **Pending upstream** (open issues at <https://github.com/UDS-Potsdam-Innovation-Lab/buzz-artefakte/issues>):
+Improvements already in `nonopp/main`: i18n, **manual card order within a column**, Markdown, `buzz://` + paste, and the link session. **Pending upstream** (open issues at <https://github.com/UDS-Potsdam-Innovation-Lab/buzz-artefakte/issues>):
 
 - #2: have the host's Markdown make `buzz://` links work directly, with the `session` proposal.
-- #1: manual card ordering within a column, labels, due date, priority and discussion inside the ticket.
+- #1: what is left of the list —labels, due date, priority and discussion inside the ticket— (manual ordering is done in the fork and proposed on the issue).
 - Add a `LICENSE` file to the original repository, which is what allows the improvements to be formalized upstream.
 
 > **Key idea**: Tickets is a board that lives in the channel and shares its permissions; the fork fixes it so links to Buzz threads actually open the thread, and documents it in three languages.

@@ -18,7 +18,7 @@ No hace falta servidor ni cuenta aparte: todo vive en el relay de Buzz.
 
 ## 2. Instalar
 
-1. Buzz Desktop → **Ajustes → Plugins → Gestionar plugins → Añadir desde Git**.
+1. Buzz Desktop → **Ajustes → Plugins → Gestionar plugins → Añadir desde Git** (los ajustes se abren con el menú **Buzz → Settings…** o **⌘ + ,**; no están en la barra de abajo).
 2. Rellena:
    - **Repositorio**: `https://github.com/nonopp/buzz-artefakte`
    - **Rama**: `nonopp/main` (versión con las mejoras: i18n, Markdown, enlaces `buzz://` clicables y orden manual de tarjetas)

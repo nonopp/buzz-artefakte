@@ -10,6 +10,7 @@
 - **Un tablero por canal**: los tickets se guardan como tareas `buzz.task` (artefactos NIP-AR, kind `45010`) del canal.
 - **Tablero global «Todos los canales»**: junta los tickets de todos los canales en los que estás.
 - **Cuatro columnas**: Abierto, En curso, Hecho y Cancelado. Se cambia de estado **arrastrando** la tarjeta o desde el menú `…` de la tarjeta.
+- **Orden manual dentro de cada columna**: arrastra una tarjeta a la mitad superior o inferior de otra (una línea de color marca dónde va a caer) o usa **↑ Subir / ↓ Bajar** en el menú `…`. Soltar en el fondo de la columna la manda al final. Los tickets nuevos aparecen arriba; el orden se guarda en el ticket (etiqueta `order`) y lo ve todo el canal.
 - **Tarjeta**: ID corto (`#a1b2c3`), título, primeras líneas de la descripción, creador, último editor, responsables y, si es subticket, enlace al padre con el progreso (p. ej. *2 de 3 hechos*).
 - **Diálogo del ticket**: título, descripción, estado, responsables (máximo **4**), padre, **+ Subticket**, **Cancelar ticket** y copia del ID.
 - **Búsqueda** por título o por `#ID` y filtro **Solo míos**.
@@ -68,10 +69,10 @@ Instala, **recarga Buzz** (⌘R) y abre **Tickets** en el menú `…` de un cana
 
 ## Estado y pendientes
 
-Mejoras ya en `nonopp/main`: i18n, orden de presentación, Markdown, `buzz://` + pegado y la sesión del enlace. **Pendiente de upstream** (issues abiertos en <https://github.com/UDS-Potsdam-Innovation-Lab/buzz-artefakte/issues>):
+Mejoras ya en `nonopp/main`: i18n, **orden manual de tarjetas dentro de una columna**, Markdown, `buzz://` + pegado y la sesión del enlace. **Pendiente de upstream** (issues abiertos en <https://github.com/UDS-Potsdam-Innovation-Lab/buzz-artefakte/issues>):
 
 - #2: que el Markdown del host haga que los enlaces `buzz://` funcionen directamente con la propuesta de `session`.
-- #1: orden manual de tarjetas dentro de una columna, etiquetas, fecha límite, prioridad y discusión dentro del ticket.
+- #1: lo que queda de la lista —etiquetas, fecha límite, prioridad y discusión dentro del ticket— (el orden manual ya está hecho en la fork y propuesto en el issue).
 - Añadir un archivo `LICENSE` en el repositorio original, que es lo que permite formalizar las mejoras upstream.
 
 > **Idea clave**: Tickets es un tablero que vive en el canal y comparte permisos con él; la fork arregla que los enlaces a hilos de Buzz abran de verdad el hilo, y lo documenta en tres idiomas.
