@@ -1,68 +1,88 @@
 # buzz-artefakte
 
-Buzz-Plugins für gemeinsame Artefakte in Kanälen. Sie speichern als NIP-AR-Kanal-Artefakte (kind 45010).
-Zugriff = Kanal-Mitgliedschaft: Wer im Kanal ist, sieht und bearbeitet sie, Menschen wie Agents.
+Buzz plugins for shared artefacts in channels. They are stored as NIP-AR channel artefacts (kind 45010).
+Access = channel membership: whoever is in the channel can see and edit them, humans and agents alike.
 
-| Ordner | Plugin | Inhalt |
+*Language: English · [Español](README.es.md) · [Deutsch](README.de.md)*
+
+| Folder | Plugin | Contents |
 |---|---|---|
-| `whiteboard/` | `uds.whiteboard` „Whiteboards“ | Excalidraw-Whiteboards, Agent-Werkzeuge `whiteboard_*` |
-| `sheets/` | `uds.sheets` „Tabellen“ | Tabellen mit Formeln, Agent-Werkzeuge `sheet_*` |
-| `slides/` | `uds.slides` „Folien“ | Foliensätze wie Slide-Artefakte: direkt auf der Folie bearbeiten, Layouts und Designs, Präsentieren, eigenes Fenster bzw. HTML-Datei, Export als PowerPoint, Agent-Werkzeuge `slides_*` |
-| `tickets/` | `uds.tickets` „Tickets“ | Kanban-Board pro Kanal und über alle Kanäle („Alle Kanäle“) auf Buzz-Tasks (`buzz.task`), Agent-Werkzeuge `tickets_*` |
-| `calendar/` | `uds.calendar` „Kalender“ | Termine pro Kanal mit NIP-52-Feldern (`uds.calendar.event`, Zusagen `uds.calendar.rsvp`), Monat und Liste, Termin-Karten im Chat, .ics und „In Outlook übernehmen“, Agent-Werkzeuge `calendar_*` |
+| `whiteboard/` | `uds.whiteboard` "Whiteboards" | Excalidraw whiteboards, agent tools `whiteboard_*` |
+| `sheets/` | `uds.sheets` "Tables" | Tables with formulas, agent tools `sheet_*` |
+| `slides/` | `uds.slides` "Slides" | Slide decks as slide artefacts: edit directly on the slide, layouts and designs, present, own window or HTML file, export to PowerPoint, agent tools `slides_*` |
+| `tickets/` | `uds.tickets` "Tickets" | Kanban board per channel and across all channels ("All channels") on Buzz tasks (`buzz.task`), agent tools `tickets_*` |
+| `calendar/` | `uds.calendar` "Calendar" | Events per channel with NIP-52 fields (`uds.calendar.event`, RSVPs `uds.calendar.rsvp`), month and list views, event cards in the chat, .ics and "Add to Outlook", agent tools `calendar_*` |
 
-Die gebauten Plugins liegen eingecheckt in `whiteboard/dist`, `sheets/dist`, `tickets/dist` und `calendar/dist`.
+The built plugins are checked in under `whiteboard/dist`, `sheets/dist`, `tickets/dist` and `calendar/dist`.
 
-## Installieren
+## Install
 
-Buzz Desktop → Settings → Plugins → Manage plugins → Add from Git, je Plugin einmal:
+Buzz Desktop → Settings → Plugins → Manage plugins → Add from Git, once per plugin:
 
 | Plugin | Repository | Folder |
 |---|---|---|
 | Whiteboards | `https://github.com/UDS-Potsdam-Innovation-Lab/buzz-artefakte` | `whiteboard/dist` |
-| Tabellen | `https://github.com/UDS-Potsdam-Innovation-Lab/buzz-artefakte` | `sheets/dist` |
+| Tables | `https://github.com/UDS-Potsdam-Innovation-Lab/buzz-artefakte` | `sheets/dist` |
 | Tickets | `https://github.com/UDS-Potsdam-Innovation-Lab/buzz-artefakte` | `tickets/dist` |
-| Folien | `https://github.com/UDS-Potsdam-Innovation-Lab/buzz-artefakte` | `slides/dist` |
-| Kalender | `https://github.com/UDS-Potsdam-Innovation-Lab/buzz-artefakte` | `calendar/dist` |
+| Slides | `https://github.com/UDS-Potsdam-Innovation-Lab/buzz-artefakte` | `slides/dist` |
+| Calendar | `https://github.com/UDS-Potsdam-Innovation-Lab/buzz-artefakte` | `calendar/dist` |
 
-Die Plugins brauchen keine Zugangsdaten und starten keine Programme. Danach erscheinen
-„Whiteboards“, „Tabellen“ und „Tickets“ im App-Dock. Tickets gibt es zusätzlich im Kanal-Menü neben dem Chat.
+The plugins need no credentials and start no programs. Afterwards "Whiteboards", "Tables" and "Tickets"
+show up in the app dock. Tickets are also available from the channel menu next to the chat.
 
-Plugins laufen in Buzz ohne Sandbox. Installiere sie nur aus diesem Repo.
+Plugins run in Buzz without a sandbox. Only install them from this repository.
 
-## Bauen
+## Build
 
 ```sh
-cd whiteboard && npm ci && npm run build   # schreibt whiteboard/dist
-cd sheets && npm ci && npm run build       # schreibt sheets/dist
-cd tickets && npm ci && npm run build      # schreibt tickets/dist
-cd slides && npm ci && npm run build       # schreibt slides/dist
-cd calendar && npm ci && npm run build     # schreibt calendar/dist
+cd whiteboard && npm ci && npm run build   # writes whiteboard/dist
+cd sheets && npm ci && npm run build       # writes sheets/dist
+cd tickets && npm ci && npm run build      # writes tickets/dist
+cd slides && npm ci && npm run build       # writes slides/dist
+cd calendar && npm ci && npm run build     # writes calendar/dist
 ```
 
-Nach Änderungen an `src/` den Build mit einchecken, sonst bekommen andere die alte Fassung.
+After changing anything under `src/`, check the build in as well, otherwise others get the old version.
 
-Hinweis: Das Excalidraw-Paket bringt eine öffentliche Firebase-Konfiguration von excalidraw.com mit
-(`apiKey` in `whiteboard/dist/plugin.js`). Sie gehört zu Excalidraw, nicht zu uns, und wird nicht benutzt.
+Note: the Excalidraw package ships a public Firebase config from excalidraw.com
+(`apiKey` in `whiteboard/dist/plugin.js`). It belongs to Excalidraw, not to us, and is not used.
 
-## UI-Test
+## UI test
 
-Siehe `whiteboard/test/README.md` (echte Buzz-Bedienelemente, Mock-Relay, Playwright).
-Der Pfad zu diesem Checkout kommt aus `ARTEFAKTE_DIR` (Standard `~/.buzz/REPOS/buzz-artefakte`).
+See `whiteboard/test/README.md` (real Buzz controls, mock relay, Playwright).
+The path to this checkout comes from `ARTEFAKTE_DIR` (default `~/.buzz/REPOS/buzz-artefakte`).
 
-## Folien: Speicherung und Grenzen
+## Slides: storage and limits
 
-Ein Foliensatz ist ein NIP-AR-Artefakt (`type` `uds.slides.deck`) im Kanal, Inhalt deflate-komprimiertes JSON
-(`{theme, slides:[{id, layout, title, body, …, notes}]}`), Rahmen 64 KB pro Event. Bilder werden nur als https-Link
-eingebunden (später Upload in die Ablage). Gleichzeitige Änderungen werden pro Folie zusammengeführt.
-Buzz gibt Plugins kein eigenes Fenster; „Eigenes Fenster“ versucht `window.open` und speichert sonst eine
-eigenständige HTML-Präsentation (Pfeiltasten, F = Vollbild, N = Notizen, Drucken = PDF).
+A slide deck is a NIP-AR artefact (`type` `uds.slides.deck`) in the channel, its content is deflate-compressed JSON
+(`{theme, slides:[{id, layout, title, body, …, notes}]}`), limited to 64 KB per event. Images are only embedded as
+https links (upload to storage comes later). Concurrent edits are merged per slide.
+Buzz gives plugins no window of their own; "Own window" tries `window.open` and otherwise saves a standalone
+HTML presentation (arrow keys, F = fullscreen, N = notes, print = PDF).
 
-## Kalender: warum Artefakte statt NIP-52-Events
+## Calendar: why artefacts instead of NIP-52 events
 
-Der Buzz-Relay nimmt die NIP-52-Kinds 31922–31925 nicht an („restricted: unknown event kind“,
-`crates/buzz-relay/src/handlers/ingest.rs` in block/buzz). Termine liegen deshalb als NIP-AR-Artefakte im Kanal,
-mit denselben Tags wie NIP-52 (`start`, `end`, `start_tzid`, `location`, `t`, `r`; Teilnehmende als `participant`,
-damit der Relay keine Erwähnungen daraus macht) und `nip52` = `31923` (mit Uhrzeit) oder `31922` (ganztägig).
-Sobald der Relay NIP-52 annimmt, lassen sie sich 1:1 umsetzen. Termin-Karten im Chat: Nachrichten mit einem
-`buzz://plugin?id=uds.calendar&…`-Link zeichnet das Plugin als Karte mit Zusagen.
+The Buzz relay does not accept the NIP-52 kinds 31922–31925 ("restricted: unknown event kind",
+`crates/buzz-relay/src/handlers/ingest.rs` in block/buzz). Events therefore live in the channel as NIP-AR
+artefacts, with the same tags as NIP-52 (`start`, `end`, `start_tzid`, `location`, `t`, `r`; participants as
+`participant`, so the relay does not turn them into mentions) and `nip52` = `31923` (with time) or `31922` (all day).
+As soon as the relay accepts NIP-52 they can be converted 1:1. Event cards in the chat: messages containing a
+`buzz://plugin?id=uds.calendar&…` link are rendered by the plugin as a card with RSVP buttons.
+
+## Tickets: improvements in this fork (`nonopp/main` branch)
+
+Changes on top of the original version (issues #1 and #2 in the upstream repository):
+
+- **i18n**: UI in **English by default**, plus German and Spanish. The language comes from `navigator.language` (`detectLocale`) and can be switched from a picker in the board.
+- **Markdown in descriptions**: the description is rendered as Markdown on the card and in the dialog preview. `https://` links are clickable out of the box.
+- **Clickable `buzz://` links**: the host Markdown only autolinks `http(s)`/`mailto`, so the plugin turns bare `buzz://…` URLs into Markdown links before rendering (leaving fenced code, inline code and existing links alone) and passes the relay `session` to the `Markdown` component — which is what the host requires to navigate `buzz://` links.
+- **`https://…/open/…` → `buzz://` on paste**: pasting a community link such as
+  `https://<relay>/open/message?channel=…&id=…&thread=…` into the description stores it as
+  `buzz://message?channel=…&id=…&thread=…` (and `/open/channel/<id>` → `buzz://channel/<id>`), the same way the Buzz composer does.
+  The canonical form is `buzz://message?channel=…&id=…&thread=…`: replacing `https://` with `buzz:` in front of the domain does **not** work (`buzz://<domain>/open/…` errors out — the scheme does not carry the domain).
+
+To install this version: Add from Git with `https://github.com/nonopp/buzz-artefakte`, **branch `nonopp/main`**, folder `tickets/dist`.
+
+---
+
+*English translation of the original `README.md` (German, now [`README.de.md`](README.de.md)). Where they differ, the original German text wins.*

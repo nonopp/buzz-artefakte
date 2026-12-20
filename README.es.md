@@ -1,5 +1,7 @@
 # buzz-artefakte
 
+*Idioma: [English](README.md) · Español · [Deutsch](README.de.md)*
+
 Plugins de Buzz para artefactos compartidos en canales. Se guardan como artefactos de canal
 NIP-AR (kind 45010). El acceso va ligado a la pertenencia al canal: quien está en el canal los ve y
 los edita, sean personas o agentes.
@@ -82,8 +84,8 @@ Cambios propios sobre la versión original (issues #1 y #2 en el repositorio de 
   `buzz://message?channel=…&id=…&thread=…` (y `/open/channel/<id>` → `buzz://channel/<id>`), igual que hace el composer de Buzz.
   La forma canónica del esquema es `buzz://message?channel=…&id=…&thread=…`: sustituir `https://` por `buzz:` delante del dominio **no** vale (`buzz://<dominio>/open/…` da error: el esquema no lleva el dominio dentro).
 
-Para instalar esta versión: Add from Git con `https://github.com/nonopp/buzz-artefakte`, carpeta `tickets/dist`.
+Para instalar esta versión: Add from Git con `https://github.com/nonopp/buzz-artefakte`, **rama `nonopp/main`**, carpeta `tickets/dist`.
 
 ---
 
-*Traducción al español del `README.md` (original en alemán, `README.md`). Ante cualquier discrepancia manda el original.*
+*Traducción al español del original alemán (ahora [`README.de.md`](README.de.md)). Ante cualquier discrepancia manda el original alemán.*
