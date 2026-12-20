@@ -8,11 +8,13 @@
 No. Anyone already using Buzz skips chapters 1–6 and goes straight to 7. Newcomers need to understand identity, community, channels and agents for a ticket board or a calendar to make sense. Plugins without context are just buttons; with context they are tools.
 
 **What languages is it in?**
-Spanish for now. If someone needs it in English, it gets translated page by page.
+Spanish and English (every chapter has its EN page).
 
 ## About Buzz
 
 **I can't find the settings.** In Buzz desktop they are no longer at the bottom: the **+** in the bottom bar only creates. They open from the system **menu bar** —on macOS, menu **Buzz → Settings…**, or **⌘ + ,**—; on Windows and Linux, the app menu at the top left → **Settings…**. Right-click doesn't show them. Tested on Buzz 1.0.21.
+
+**How do I add someone to my community?** It depends on whose community it is. If it is **yours and hosted** (created in Buzz or Builderlab): **Settings → Administration → Membership → Invite members** — paste their **Buzz ID** (`npub…`) and press **Add member**, or create an **invite link** for them (**Invite with a link** → **Expires after** → **Copy link**). If it is **yours on your own server**, the app has no button: the member is added or the link is minted from the server (ask whoever runs it). If the community **belongs to someone else**, there is nothing you can do: ask its owner or admin to add your Buzz ID or invite you — on hosted communities the bare address grants no access. Two caveats: the invitation opens the **community**, not private channels (you have to be added to those separately), and it only works for **the identity** you open Buzz with. Step by step, with and without a link, in chapter 2.
 
 **An agent ignores my mention.** Check that it is in the channel (it joins when mentioned) and that the harness has credentials. Remote agents that don't come up are retried; look at the agent's **Activity**.
 
@@ -52,4 +54,4 @@ Spanish for now. If someone needs it in English, it gets translated page by page
 
 **I can't add more than 4 assignees.** That's the plugin's current limit.
 
-**I want to order the cards by hand.** Pending: it's issue #1 in the original repository. Within each column they are ordered by date.
+**I want to order the cards by hand.** You can, in the `nonopp/main` version: drag a card onto the upper or lower half of another (or use **↑ Up / ↓ Down** in the `…` menu). In the official plugin it is requested in issue #1.

@@ -6,11 +6,13 @@
 No. Quien ya usa Buzz se salta los capítulos 1–6 y va directo al 7. Quien llega nuevo necesita entender identidad, comunidad, canales y agentes para que un tablero de tickets o un calendario tengan sentido. Los plugins sin contexto son botones; con contexto son herramientas.
 
 **¿En qué idiomas está?**
-Por ahora en español. Si alguien la necesita en inglés, se traduce página a página.
+En español y en inglés (cada capítulo tiene su página EN).
 
 ## Sobre Buzz
 
 **No encuentro los ajustes.** En Buzz de escritorio ya no están abajo: el «+» de la barra inferior solo crea. Se abren desde la **barra de menús** del sistema —en macOS, menú **Buzz → Settings…**, o **⌘ + ,**—; en Windows y Linux, el menú de la aplicación arriba a la izquierda → **Settings…**. El clic derecho no los muestra. Probado en Buzz 1.0.21.
+
+**¿Cómo añado a alguien a mi comunidad?** Depende de quién sea la comunidad. Si es **tuya y alojada** (creada en Buzz o Builderlab): **Ajustes → Administration → Membership → Invite members** — pegas su **Buzz ID** (`npub…`) y pulsas **Add member**, o le creas un **enlace de invitación** (**Invite with a link** → **Expires after** → **Copy link**). Si es **tuya en servidor propio**, la app no trae botón: se añade o se acuña el enlace desde el servidor (pídelo a quien lo lleve). Si la comunidad **es de otra persona**, no puedes hacer nada: pide a su owner o admin que te añada tu Buzz ID o te invite — en las alojadas la dirección sola no da acceso. Y dos avisos: la invitación abre la **comunidad**, no los canales privados (a esos hay que añadirte aparte), y solo vale para **la identidad** con la que abres Buzz. Paso a paso, con enlace y sin él, en el capítulo 2.
 
 **Un agente ignora mi mención.** Comprueba que está en el canal (se une al mencionarlo) y que el harness tiene credenciales. Los agentes remotos que no se encienden se reintentan; mira **Activity** del agente.
 
@@ -50,4 +52,4 @@ Por ahora en español. Si alguien la necesita en inglés, se traduce página a p
 
 **No puedo poner más de 4 responsables.** Es el límite actual del plugin.
 
-**Quiero ordenar las tarjetas a mano.** Pendiente: está en el issue #1 del repositorio original. Dentro de cada columna se ordenan por fecha.
+**Quiero ordenar las tarjetas a mano.** Ya se puede en la versión de `nonopp/main`: arrastra una tarjeta a la mitad superior o inferior de otra (o **↑ Subir / ↓ Bajar** en el menú `…`). En el plugin oficial está pedido en el issue #1.
