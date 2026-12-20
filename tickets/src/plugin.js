@@ -256,7 +256,7 @@ export function apply(ctx) {
           background: "var(--surface-input, transparent)", border: "1px solid var(--border-standard, rgba(127,127,127,.3))", borderRadius: "var(--radius-control, 8px)" } });
     const descBox = h("div", { style: { padding: "8px 10px", minHeight: "2.6em", border: "1px solid var(--border-standard, rgba(127,127,127,.3))",
         borderRadius: "var(--radius-control, 8px)", overflowWrap: "anywhere", maxHeight: "260px", overflowY: "auto" } },
-      h(Markdown, { content: linkifyBuzz(desc), scale: "message", openLink: () => { onClose(); return false; } }));
+      h(Markdown, { content: linkifyBuzz(desc), scale: "message", session: session(), openLink: () => { onClose(); return false; } }));
     const descField = h(FieldBox, { label: t("dlg.description") }, Markdown && desc.trim()
       ? h("div", { style: { display: "grid", gap: "6px" } },
           h("div", { role: "group", "aria-label": t("dlg.descEditorAria"), style: { display: "flex", gap: "6px" } },
@@ -365,7 +365,7 @@ export function apply(ctx) {
       h("button", { type: "button", onClick: () => setEdit({ ticket: tk }), style: { all: "unset", cursor: "pointer", fontWeight: 600, lineHeight: 1.35, overflowWrap: "anywhere" } }, tk.title),
       tk.description ? (Markdown
         ? h("div", { className: "uds-tk-carddesc", style: { ...muted, fontSize: "var(--text-body-sm, 13px)", lineHeight: 1.4, maxHeight: "2.9em", overflow: "hidden", overflowWrap: "anywhere" } },
-            h(Markdown, { content: linkifyBuzz(tk.description), scale: "message" }))
+            h(Markdown, { content: linkifyBuzz(tk.description), scale: "message", session: session() }))
         : h("span", { style: { ...muted, fontSize: "var(--text-body-sm, 13px)", display: "-webkit-box", WebkitLineClamp: 2, WebkitBoxOrient: "vertical", overflow: "hidden" } }, tk.description)) : null,
       h("div", { style: { display: "flex", flexWrap: "wrap", gap: "4px", alignItems: "center" } },
         pr.all ? h(kit.Badge, { key: "sub", title: t("board.subProgress", { done: pr.done, all: pr.all }), tone: pr.done === pr.all ? "success" : undefined }, `☑ ${pr.done}/${pr.all}`) : null,
