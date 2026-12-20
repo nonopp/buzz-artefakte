@@ -6,30 +6,33 @@
 // Unbekannte Tags und Inhaltsfelder anderer Clients bleiben beim Bearbeiten erhalten (NIP-AR „Client behavior“).
 // root (Gesprächsanker) zählt mit zu den erhaltenen Tags; auth-Tags gehören zur alten Fassung und fallen weg.
 // Kurz-ID: die ersten 6 Hex-Zeichen der UUID (#23df51), nur Anzeige und Suche.
+// Fehlertexte kommen über den Übersetzer (i18n.js), Standard ist Englisch.
 // Inhalt: {"version":3,"description":"…","images":[]}.
 // Jede Fassung ist ein vollständiger Stand; der Relay lehnt eine Änderung mit
 // veraltetem prev ab, dann wird die eigene Änderung auf den neuen Stand gelegt.
 
+import { translator } from "./i18n.js";
+
 export const KIND = 45010;
 export const TYPE = "buzz.task";
 export const STATUSES = ["todo", "in_progress", "done", "cancelled"];
-export const STATUS_LABEL = { todo: "Offen", in_progress: "In Arbeit", done: "Erledigt", cancelled: "Abgebrochen" };
 export const MAX_ASSIGNEES = 4;
 const MAX_TITLE = 200;
 const H_BATCH = 50;
 const MAX_CONTENT = 56_000;
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
 const HEX64 = /^[0-9a-f]{64}$/;
+const en = translator("en");
 
 const tag = (e, n) => e?.tags?.find((t) => t[0] === n)?.[1];
 const KNOWN = new Set(["ar", "d", "h", "type", "title", "op", "prev", "status", "assignee", "creator", "via", "parent", "auth"]);
 export const shortId = (id) => String(id ?? "").replace(/-/g, "").slice(0, 6);
 // Findet ein Ticket per UUID, Kurz-ID oder Präfix (ab 4 Hex-Zeichen, „#“ optional).
-export function findTicket(list, ref) {
+export function findTicket(list, ref, t = en) {
   const q = String(ref ?? "").trim().toLowerCase().replace(/^#/, "").replace(/-/g, "");
-  if (!/^[0-9a-f]{4,32}$/.test(q)) return { error: "Ticket-ID ungültig: " + ref };
+  if (!/^[0-9a-f]{4,32}$/.test(q)) return { error: t("err.idInvalid", { ref }) };
   const hits = list.filter((t) => t.id.replace(/-/g, "").startsWith(q));
-  if (hits.length > 1) return { error: `ID „${ref}“ ist mehrdeutig: ` + hits.map((t) => t.id).join(", ") };
+  if (hits.length > 1) return { error: t("err.idAmbiguous", { ref, ids: hits.map((x) => x.id).join(", ") }) };
   return { ticket: hits[0] ?? null };
 }
 const tags = (e, n) => (e?.tags ?? []).filter((t) => t[0] === n).map((t) => t[1]);
@@ -69,25 +72,25 @@ function newest(events) {
   return [...byD.values()].sort((a, b) => b.updatedAt - a.updatedAt || a.id.localeCompare(b.id));
 }
 
-function checked(f) {
+function checked(f, t = en) {
   const title = String(f.title ?? "").trim().replace(/\s+/g, " ");
-  if (!title) throw new Error("Das Ticket braucht einen Titel.");
-  if (title.length > MAX_TITLE) throw new Error(`Titel höchstens ${MAX_TITLE} Zeichen.`);
-  if (!STATUSES.includes(f.status)) throw new Error("Unbekannter Status: " + f.status);
+  if (!title) throw new Error(t("err.titleRequired"));
+  if (title.length > MAX_TITLE) throw new Error(t("err.titleTooLong", { n: MAX_TITLE }));
+  if (!STATUSES.includes(f.status)) throw new Error(t("err.unknownStatus", { status: f.status }));
   const assignees = [...new Set(f.assignees ?? [])];
-  if (!assignees.every((p) => HEX64.test(p))) throw new Error("Zuständige als Pubkeys (hex) angeben.");
-  if (assignees.length > MAX_ASSIGNEES) throw new Error(`Höchstens ${MAX_ASSIGNEES} Zuständige.`);
+  if (!assignees.every((p) => HEX64.test(p))) throw new Error(t("err.assigneeHex"));
+  if (assignees.length > MAX_ASSIGNEES) throw new Error(t("err.tooManyAssignees", { n: MAX_ASSIGNEES }));
   const parent = f.parent || undefined;
-  if (parent && !UUID.test(parent)) throw new Error("Elternticket: ungültige ID.");
+  if (parent && !UUID.test(parent)) throw new Error(t("err.parentInvalid"));
   return { title, description: String(f.description ?? ""), status: f.status, images: f.images ?? [], assignees, parent };
 }
 
 const isConflict = (e) => /conflict|prev|current revision|stale|outdated/i.test(String(e?.message ?? e));
 
-export function createStore(getSession) {
+export function createStore(getSession, t = en) {
   const session = () => {
     const s = getSession();
-    if (!s?.snapshotRead) throw new Error("Nicht mit der Community verbunden.");
+    if (!s?.snapshotRead) throw new Error(t("err.connected"));
     return s;
   };
   const read = (filters, signal) => session().snapshotRead(filters, signal ? { signal } : {});
@@ -95,15 +98,15 @@ export function createStore(getSession) {
   async function publish(fields, target, signal) {
     const s = session();
     const writer = s.configArtifactWriter;
-    if (!writer) throw new Error("Speichern von Artefakten ist auf dieser Verbindung nicht möglich.");
-    const f = checked(fields);
+    if (!writer) throw new Error(t("err.writer"));
+    const f = checked(fields, t);
     const base = target.base;
     const creator = base ? base.creator : s.viewer;
     const via = base ? base.via : target.via;
     const id = base?.id ?? target.id;
-    if (f.parent === id) throw new Error("Ein Ticket kann nicht sein eigenes Unterticket sein.");
+    if (f.parent === id) throw new Error(t("err.notOwnChild"));
     const content = JSON.stringify({ ...(base?.extraContent ?? {}), version: 3, description: f.description, images: f.images });
-    if (content.length > MAX_CONTENT) throw new Error("Beschreibung zu lang zum Speichern.");
+    if (content.length > MAX_CONTENT) throw new Error(t("err.descTooLong"));
     const ac = signal ?? AbortSignal.timeout(20_000);
     const event = await writer.sign({
       kind: KIND,
@@ -147,7 +150,7 @@ export function createStore(getSession) {
     return newest(await read([{ kinds: [KIND], "#h": [channel], "#d": [id], "#type": [TYPE], artifact: "current", limit: 2 }], signal))[0] ?? null;
   }
   async function create(channel, fields, signal, via) {
-    if (!UUID.test(channel)) throw new Error("Ungültige Kanal-ID.");
+    if (!UUID.test(channel)) throw new Error(t("err.channelInvalid"));
     return publish({ status: "todo", assignees: [], description: "", ...fields }, { id: crypto.randomUUID(), channel, via }, signal);
   }
   // patch: nur die geänderten Felder; bei Konflikt auf den neuesten Stand legen.
@@ -159,7 +162,7 @@ export function createStore(getSession) {
       } catch (error) {
         if (!isConflict(error) || attempt === 2) throw error;
         const current = await get(base.channel, base.id, signal);
-        if (!current) throw new Error("Das Ticket wurde inzwischen entfernt.");
+        if (!current) throw new Error(t("err.ticketRemoved"));
         base = current;
       }
     }
