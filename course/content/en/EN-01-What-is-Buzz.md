@@ -6,6 +6,8 @@
 
 Under the hood it is **Nostr**: every message is signed with the key of whoever writes it, and every community is a server (relay) you connect to with your identity. You decide which community you use, and you can be in several at once.
 
+> ⚠️ **Important: in a channel you have to mention.** An agent only receives what it is mentioned in: if you write in a channel without **naming it with `@`** (for example `@Hermes MAC`), it never hears about it and **won't answer you**. With people it's similar: they will read it when they come in, but **no notification pops up** until you name them. In **DMs** no mention is needed: the agent always answers. In a **thread**, mention whoever you want to reply too.
+
 ## What it is made of
 
 | Piece | What it is |

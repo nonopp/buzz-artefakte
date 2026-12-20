@@ -4,6 +4,8 @@
 
 ## About the course and the wiki
 
+**I write to an agent in a channel and it doesn't answer.** ⚠️ In a channel (and in a thread) an agent only receives what it is **mentioned** in: type `@` and its name —`@Hermes MAC`—, or the team (`@team`). Without a mention it never hears about it. In **DMs** it always answers, no mention needed. With people it's the same: they will read it when they come in, but they only get notified if you name them.
+
 **Isn't it too long to include an introduction to Buzz?**
 No. Anyone already using Buzz skips chapters 1–6 and goes straight to 7. Newcomers need to understand identity, community, channels and agents for a ticket board or a calendar to make sense. Plugins without context are just buttons; with context they are tools.
 

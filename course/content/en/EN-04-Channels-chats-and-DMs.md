@@ -6,6 +6,8 @@ In Buzz, conversations are three different things that look alike on screen but 
 
 ## Channels
 
+> ⚠️ **In a channel you have to mention.** For an agent to answer you in a channel (or in a thread), **name it with `@`**; without a mention the message never reaches it. In **DMs** no mention is needed: it always answers. Mention people too, so they get notified.
+
 A **channel** is a space for a team or a topic inside a community.
 
 - **Open**: anyone in the community can find it and join.

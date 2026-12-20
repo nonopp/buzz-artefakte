@@ -35,6 +35,7 @@ En **su página**:
 
 ### Cómo trabajan con las personas
 
+- ⚠️ **Solo responde si le nombras.** En un canal o en un hilo, el agente recibe tu mensaje cuando lo **mencionas con `@`**; sin mención no se entera. En una **DM** responde siempre, sin mencionar. Vale igual para personas: en un canal, nómbralas para que les salte el aviso.
 - Se **mencionan con `@`** como cualquiera. Si tu propio agente no está en el canal, al mencionarlo **se une**, con opción de **Undo**.
 - Un **agente añadido a una DM** ve todo el historial de esa conversación.
 - Un **botón de actividad**: en las respuestas del agente, **View activity** enseña lo que hizo.

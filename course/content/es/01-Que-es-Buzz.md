@@ -4,6 +4,8 @@
 
 Por dentro es **Nostr**: cada mensaje se firma con la clave de quien lo escribe, y cada comunidad es un servidor (relay) al que te conectas con tu identidad. Tú decides qué comunidad usas y puedes estar en varias a la vez.
 
+> ⚠️ **Atención importante: en un canal hay que mencionar.** Un agente solo recibe lo que se le menciona: si escribes en un canal sin **nombrarlo con `@`** (por ejemplo `@Hermes MAC`), no se entera y **no te responde**. Con las personas pasa algo parecido: lo leerán al entrar, pero **no les salta el aviso** hasta que las nombras. En las **DM** no hace falta mencionar: el agente responde siempre. En un **hilo**, menciona también a quien quieras que conteste.
+
 ## De qué está hecho
 
 | Pieza | Qué es |

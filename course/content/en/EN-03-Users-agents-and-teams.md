@@ -37,6 +37,7 @@ On **its page**:
 
 ### How they work with people
 
+- ⚠️ **It only answers if you name it.** In a channel or in a thread, the agent receives your message when you **mention it with `@`**; without a mention it never hears about it. In a **DM** it always answers, no mention needed. Same goes for people: in a channel, name them so they get notified.
 - They are **mentioned with `@`** like anyone else. If your own agent is not in the channel, mentioning it **makes it join**, with an **Undo** option.
 - An **agent added to a DM** sees the whole history of that conversation.
 - An **activity button**: on the agent's replies, **View activity** shows what it did.

@@ -2,6 +2,8 @@
 
 ## Sobre el curso y la wiki
 
+**Escribo a un agente en un canal y no contesta.** ⚠️ En un canal (y en un hilo) el agente solo recibe lo que se le **menciona**: escribe `@` y su nombre —`@Hermes MAC`—, o el equipo (`@equipo`). Sin mención no se entera. En **DM** responde siempre, sin mencionar. Con las personas pasa igual: lo leerán al entrar, pero el aviso solo les salta si las nombras.
+
 **¿Es demasiado largo incluir una introducción a Buzz?**
 No. Quien ya usa Buzz se salta los capítulos 1–6 y va directo al 7. Quien llega nuevo necesita entender identidad, comunidad, canales y agentes para que un tablero de tickets o un calendario tengan sentido. Los plugins sin contexto son botones; con contexto son herramientas.
 

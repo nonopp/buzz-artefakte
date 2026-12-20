@@ -4,6 +4,8 @@ En Buzz las conversaciones son tres cosas distintas que se parecen en pantalla p
 
 ## Canales
 
+> ⚠️ **En un canal hay que mencionar.** Para que un agente te responda en un canal (o en un hilo), **nómbralo con `@`**; sin mención no le llega el mensaje. En las **DM** no hace falta: responde siempre. A las personas, menciónalas también para que les salte el aviso.
+
 Un **canal** es un espacio de un equipo o tema dentro de una comunidad.
 
 - **Abierto**: cualquiera de la comunidad lo encuentra y se une.
