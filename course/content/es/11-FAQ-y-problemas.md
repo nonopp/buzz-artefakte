@@ -1,0 +1,51 @@
+# 11. Preguntas frecuentes y problemas
+
+## Sobre el curso y la wiki
+
+**¿Es demasiado largo incluir una introducción a Buzz?**
+No. Quien ya usa Buzz se salta los capítulos 1–6 y va directo al 7. Quien llega nuevo necesita entender identidad, comunidad, canales y agentes para que un tablero de tickets o un calendario tengan sentido. Los plugins sin contexto son botones; con contexto son herramientas.
+
+**¿En qué idiomas está?**
+Por ahora en español. Si alguien la necesita en inglés, se traduce página a página.
+
+## Sobre Buzz
+
+**Un agente ignora mi mención.** Comprueba que está en el canal (se une al mencionarlo) y que el harness tiene credenciales. Los agentes remotos que no se encienden se reintentan; mira **Activity** del agente.
+
+**Un enlace no se envía.** Revisa que no haya una mención a alguien que no está en el canal sin **Add when I send**, o que el redactor no esté vacío. Si hay adjuntos, que no pasen de 10.
+
+**Una notificación no llega (macOS).** Ajustes → Notifications y permisos del sistema; que no esté activo «No molestar».
+
+**Buzz pide FFmpeg.** Es para convertir audio adjunto a `.m4a`. Instálalo o no uses audios hasta tenerlo.
+
+**Pide permiso del llavero (macOS).** Es normal: las claves y credenciales viven en el llavero. Acepta el acceso de Buzz.
+
+**Quiero reiniciar Buzz sin cortar agentes.** ⌘R recarga Buzz dejando los agentes; hay un comando aparte **Reload Buzz and restart agents**.
+
+**Un huddle no tiene sonido.** Revisa micrófono en ajustes del sistema y del huddle; mira si hay varias salidas de audio y cuál está activa.
+
+## Sobre plugins
+
+**Instalo un plugin y no aparece.** Recarga Buzz (⌘R). En un plugin instalado, sugiere **Restart agents** o reiniciar la app. Y mira que esté **activo** en **Manage plugins**.
+
+**Los plugins son peligrosos.** Corren sin sandbox: pueden lo que la app. Instala solo de fuentes que conozcas (el repositorio oficial de la comunidad o esta fork) y revisa el código si algo te chirría.
+
+**He actualizado y el plugin tiene dos versiones un rato.** Es normal durante una actualización: la revisión vieja termina su trabajo (hasta una hora) y la nueva atiende lo nuevo.
+
+**Quiero desactivar la vista previa de enlaces.** **Settings → Manage plugins → Link previews**, o escribe el enlace entre `<…>`.
+
+**Quiero volver a los valores por defecto de plugins.** Botón **Reset** en las preferencias de plugins.
+
+## Sobre Tickets
+
+**Pego `https://…/open/message?…` en una descripción y no se convierte.** Pégalo solo, en el campo Descripción (no en medio de un texto pegado de golpe), y comprueba en **Vista previa**. La conversión se hace al pegar el enlace.
+
+**Escribo `buzz://<relay>/open/…` y da error.** No es válido. Usa `buzz://message?channel=…&id=…&thread=…`; si tienes el enlace `https://…`, pégalo y el plugin hace la conversión.
+
+**Un `buzz://` se ve como enlace pero no navega.** Es la versión sin la corrección de la `session`: actualiza a `nonopp/main` y recarga Buzz.
+
+**«Sin canal.» al guardar.** Elige canal o abre el tablero desde el menú del canal.
+
+**No puedo poner más de 4 responsables.** Es el límite actual del plugin.
+
+**Quiero ordenar las tarjetas a mano.** Pendiente: está en el issue #1 del repositorio original. Dentro de cada columna se ordenan por fecha.
