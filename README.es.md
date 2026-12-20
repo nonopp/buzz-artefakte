@@ -88,6 +88,12 @@ Para instalar esta versión: Add from Git con `https://github.com/nonopp/buzz-ar
 
 Guía de uso: [`tickets/GUIA.es.md`](tickets/GUIA.es.md)
 
+## Curso de Buzz: wiki y plugin `uds.course`
+
+La [wiki del fork](https://github.com/nonopp/buzz-artefakte/wiki) es un curso práctico de Buzz y plugins en español e inglés: 12 capítulos (qué es Buzz, identidad y comunidades, usuarios/agentes/equipos, canales y mensajes, workflows, plugins oficiales y de la comunidad, el plugin Tickets, FAQ y glosario).
+
+La misma wiki se puede leer dentro de Buzz con el plugin `uds.course` (carpeta `course/dist`): añade la pestaña **Curso de Buzz** con el índice de capítulos, selector Español/English y navegación entre las páginas. El contenido vive en `course/content/es` y `course/content/en`; `npm run build` regenera el paquete y aborta si supera los 8 MiB.
+
 ---
 
 *Traducción al español del original alemán (ahora [`README.de.md`](README.de.md)). Ante cualquier discrepancia manda el original alemán.*

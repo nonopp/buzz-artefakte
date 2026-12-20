@@ -85,6 +85,12 @@ To install this version: Add from Git with `https://github.com/nonopp/buzz-artef
 
 User guide (Spanish): [`tickets/GUIA.es.md`](tickets/GUIA.es.md)
 
+## Buzz course: wiki and `uds.course` plugin
+
+The [fork's wiki](https://github.com/nonopp/buzz-artefakte/wiki) is a hands-on Buzz and plugins course in Spanish and English: 12 chapters (what Buzz is, identity and communities, users/agents/teams, channels and messages, workflows, official and community plugins, the Tickets plugin, FAQ and glossary).
+
+The same wiki can be read inside Buzz with the `uds.course` plugin (folder `course/dist`): it adds a **Curso de Buzz** tab with the chapter index, a Spanish/English selector and page-to-page navigation. Content lives in `course/content/es` and `course/content/en`; `npm run build` rebuilds the bundle and aborts if it exceeds 8 MiB.
+
 ---
 
 *English translation of the original `README.md` (German, now [`README.de.md`](README.de.md)). Where they differ, the original German text wins.*

@@ -70,3 +70,9 @@ mit denselben Tags wie NIP-52 (`start`, `end`, `start_tzid`, `location`, `t`, `r
 damit der Relay keine Erwähnungen daraus macht) und `nip52` = `31923` (mit Uhrzeit) oder `31922` (ganztägig).
 Sobald der Relay NIP-52 annimmt, lassen sie sich 1:1 umsetzen. Termin-Karten im Chat: Nachrichten mit einem
 `buzz://plugin?id=uds.calendar&…`-Link zeichnet das Plugin als Karte mit Zusagen.
+
+## Buzz-Kurs: Wiki und Plugin `uds.course`
+
+Die [Wiki des Forks](https://github.com/nonopp/buzz-artefakte/wiki) ist ein praktischer Kurs zu Buzz und Plugins auf Spanisch und Englisch: 12 Kapitel (was Buzz ist, Identität und Communities, Nutzende/Agents/Teams, Kanäle und Nachrichten, Workflows, offizielle und Community-Plugins, das Tickets-Plugin, FAQ und Glossar).
+
+Dieselbe Wiki lässt sich mit dem Plugin `uds.course` (Ordner `course/dist`) direkt in Buzz lesen: Es fügt den Tab **Curso de Buzz** mit Kapitelverzeichnis, Sprachauswahl Spanisch/Englisch und Navigation zwischen den Seiten hinzu. Die Inhalte liegen in `course/content/es` und `course/content/en`; `npm run build` erzeugt das Paket neu und bricht ab, wenn es 8 MiB überschreitet.
