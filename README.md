@@ -83,6 +83,8 @@ Changes on top of the original version (issues #1 and #2 in the upstream reposit
 
 To install this version: Add from Git with `https://github.com/nonopp/buzz-artefakte`, **branch `nonopp/main`**, folder `tickets/dist`.
 
+User guide (Spanish): [`tickets/GUIA.es.md`](tickets/GUIA.es.md)
+
 ---
 
 *English translation of the original `README.md` (German, now [`README.de.md`](README.de.md)). Where they differ, the original German text wins.*

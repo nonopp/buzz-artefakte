@@ -86,6 +86,8 @@ Cambios propios sobre la versión original (issues #1 y #2 en el repositorio de 
 
 Para instalar esta versión: Add from Git con `https://github.com/nonopp/buzz-artefakte`, **rama `nonopp/main`**, carpeta `tickets/dist`.
 
+Guía de uso: [`tickets/GUIA.es.md`](tickets/GUIA.es.md)
+
 ---
 
 *Traducción al español del original alemán (ahora [`README.de.md`](README.de.md)). Ante cualquier discrepancia manda el original alemán.*
