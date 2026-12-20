@@ -1,0 +1,75 @@
+# buzz-artefakte
+
+Plugins de Buzz para artefactos compartidos en canales. Se guardan como artefactos de canal
+NIP-AR (kind 45010). El acceso va ligado a la pertenencia al canal: quien está en el canal los ve y
+los edita, sean personas o agentes.
+
+| Carpeta | Plugin | Contenido |
+|---|---|---|
+| `whiteboard/` | `uds.whiteboard` «Pizarras» | Pizarras Excalidraw, herramientas de agente `whiteboard_*` |
+| `sheets/` | `uds.sheets` «Tablas» | Tablas con fórmulas, herramientas de agente `sheet_*` |
+| `slides/` | `uds.slides` «Diapositivas» | Presentaciones como artefactos de diapositivas: edición directa sobre la diapositiva, diseños y temas, presentar, ventana propia o archivo HTML, exportar a PowerPoint, herramientas de agente `slides_*` |
+| `tickets/` | `uds.tickets` «Tickets» | Tablero kanban por canal y para todos los canales («Todos los canales») sobre Buzz-Tasks (`buzz.task`), herramientas de agente `tickets_*` |
+| `calendar/` | `uds.calendar` «Calendario» | Citas por canal con campos NIP-52 (`uds.calendar.event`, confirmaciones `uds.calendar.rsvp`), vista de mes y de lista, tarjetas de cita en el chat, .ics y «Añadir a Outlook», herramientas de agente `calendar_*` |
+
+Los plugins ya compilados están versionados en `whiteboard/dist`, `sheets/dist`, `tickets/dist` y `calendar/dist`.
+
+## Instalación
+
+Buzz Desktop → Settings → Plugins → Manage plugins → Add from Git, una vez por plugin:
+
+| Plugin | Repositorio | Carpeta |
+|---|---|---|
+| Pizarras | `https://github.com/UDS-Potsdam-Innovation-Lab/buzz-artefakte` | `whiteboard/dist` |
+| Tablas | `https://github.com/UDS-Potsdam-Innovation-Lab/buzz-artefakte` | `sheets/dist` |
+| Tickets | `https://github.com/UDS-Potsdam-Innovation-Lab/buzz-artefakte` | `tickets/dist` |
+| Diapositivas | `https://github.com/UDS-Potsdam-Innovation-Lab/buzz-artefakte` | `slides/dist` |
+| Calendario | `https://github.com/UDS-Potsdam-Innovation-Lab/buzz-artefakte` | `calendar/dist` |
+
+Los plugins no necesitan credenciales ni lanzan programas. Después aparecen «Pizarras», «Tablas» y
+«Tickets» en el dock de la app. Tickets está además en el menú del canal, junto al chat.
+
+Los plugins se ejecutan en Buzz sin sandbox. Instálalos solo desde este repositorio.
+
+## Compilación
+
+```sh
+cd whiteboard && npm ci && npm run build   # escribe whiteboard/dist
+cd sheets && npm ci && npm run build       # escribe sheets/dist
+cd tickets && npm ci && npm run build      # escribe tickets/dist
+cd slides && npm ci && npm run build       # escribe slides/dist
+cd calendar && npm ci && npm run build     # escribe calendar/dist
+```
+
+Tras cambiar algo en `src/`, versiona también la compilación; si no, los demás reciben la versión antigua.
+
+Nota: el paquete de Excalidraw incluye una configuración pública de Firebase de excalidraw.com
+(`apiKey` en `whiteboard/dist/plugin.js`). Es de Excalidraw, no nuestra, y no se usa.
+
+## Pruebas de UI
+
+Ver `whiteboard/test/README.md` (controles reales de Buzz, relay simulado, Playwright).
+La ruta a este checkout sale de `ARTEFAKTE_DIR` (por defecto `~/.buzz/REPOS/buzz-artefakte`).
+
+## Diapositivas: almacenamiento y límites
+
+Una presentación es un artefacto NIP-AR (`type` `uds.slides.deck`) en el canal, con contenido JSON
+comprimido con deflate (`{theme, slides:[{id, layout, title, body, …, notes}]}`), límite de 64 KB por evento.
+Las imágenes solo se enlazan por https (más adelante, subida al almacén). Los cambios simultáneos se
+fusionan diapositiva a diapositiva. Buzz no da ventana propia a los plugins: «Ventana propia» intenta
+`window.open` y, si no, guarda una presentación HTML independiente (flechas, F = pantalla completa,
+N = notas, Imprimir = PDF).
+
+## Calendario: por qué artefactos y no eventos NIP-52
+
+El relay de Buzz no acepta los kinds NIP-52 31922–31925 («restricted: unknown event kind»,
+`crates/buzz-relay/src/handlers/ingest.rs` en block/buzz). Por eso las citas viven como artefactos NIP-AR
+en el canal, con las mismas etiquetas que NIP-52 (`start`, `end`, `start_tzid`, `location`, `t`, `r`;
+participantes como `participant`, para que el relay no genere menciones con ellos) y `nip52` = `31923`
+(con hora) o `31922` (todo el día). En cuanto el relay acepte NIP-52, se convierten 1:1. Tarjetas de cita
+en el chat: los mensajes con un enlace `buzz://plugin?id=uds.calendar&…` los dibuja el plugin como tarjeta
+con confirmaciones.
+
+---
+
+*Traducción al español del `README.md` (original en alemán, `README.md`). Ante cualquier discrepancia manda el original.*
