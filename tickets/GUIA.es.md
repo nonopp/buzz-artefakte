@@ -21,7 +21,7 @@ No hace falta servidor ni cuenta aparte: todo vive en el relay de Buzz.
 1. Buzz Desktop → **Ajustes → Plugins → Gestionar plugins → Añadir desde Git**.
 2. Rellena:
    - **Repositorio**: `https://github.com/nonopp/buzz-artefakte`
-   - **Rama**: `nonopp/main` (versión con las mejoras: i18n, Markdown y enlaces `buzz://` clicables)
+   - **Rama**: `nonopp/main` (versión con las mejoras: i18n, Markdown, enlaces `buzz://` clicables y orden manual de tarjetas)
    - **Carpeta**: `tickets/dist`
 3. Instala y recarga la ventana de Buzz (Cmd+R) o reinicia la app.
 
@@ -52,7 +52,16 @@ Cada ticket está en una de cuatro columnas:
 - **Arrastrar** la tarjeta a otra columna.
 - Menú **`…`** de la tarjeta → **Cambiar estado** → el estado que sea.
 
-> El **orden manual** de las tarjetas dentro de una columna todavía no existe (issue #1 del repositorio original): dentro de cada columna se ordenan por fecha.
+### Ordenar las tarjetas (orden manual)
+
+Dentro de cada columna puedes poner las tarjetas en el orden que quieras (mejora de esta fork; el original no lo tiene):
+
+- **Arrastrar** una tarjeta y soltarla **encima o debajo** de otra: una línea de color marca dónde va a caer. Vale también para cambiar de columna y colocarla justo en ese sitio.
+- Soltar en el **fondo** de una columna (fuera de las tarjetas) la manda **al final** de esa columna.
+- Menú **`…`** de la tarjeta → **↑ Subir** / **↓ Bajar** (útil con teclado o si prefieres no arrastrar).
+- Los tickets **nuevos** aparecen **arriba del todo**. Los que mueves de columna con **Cambiar estado** van **al final** de la columna destino.
+
+> El orden se guarda en el propio ticket (etiqueta `order`), así que lo ven todas las personas y agentes del canal. Los tickets que nadie ha ordenado a mano siguen saliendo por fecha, **debajo** de los ordenados. Si dos personas mueven tarjetas a la vez, la última acción manda.
 
 ## 5. Crear un ticket
 

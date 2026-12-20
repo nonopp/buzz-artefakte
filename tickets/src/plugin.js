@@ -1,6 +1,6 @@
 // UDS Tickets: Kanban-Board pro Kanal auf Buzz-Tasks (NIP-AR, type buzz.task).
 // Menschen und Agents sind gleichwertig: Agents signieren mit ihrem eigenen Schlüssel.
-import { createStore, STATUSES, MAX_ASSIGNEES, shortId, findTicket } from "./store.js";
+import { createStore, STATUSES, MAX_ASSIGNEES, shortId, findTicket, sortColumn } from "./store.js";
 import { LOCALES, OVERRIDE_KEY, detectLocale, matchLocale, translator, localeTag } from "./i18n.js";
 import { buzzKit, ensureStyle } from "../../shared/buzz-kit.js";
 
@@ -307,6 +307,8 @@ export function apply(ctx) {
     const [onlyMine, setOnlyMine] = React.useState(false);
     const [query, setQuery] = React.useState("");
     const [dragOver, setDragOver] = React.useState(null);
+    const [dragId, setDragId] = React.useState(null);
+    const [dropMark, setDropMark] = React.useState(null); // {id, above}: Einfügemarke über/unter einer Karte
     const frame = React.useRef(null);
     const fs = kit.useFullscreen(frame, frame);
     const viewer = session()?.viewer;
@@ -333,17 +335,37 @@ export function apply(ctx) {
     }, [channel, scopeKey, reload]);
 
     const replace = (t) => setTickets((all) => [t, ...all.filter((x) => x.id !== t.id)]);
+    const replaceMany = (ts) => setTickets((all) => {
+      const m = new Map(ts.map((x) => [x.id, x]));
+      return all.map((x) => m.get(x.id) ?? x);
+    });
     async function run(fn) {
       setError("");
-      try { const t = await fn(); if (t) replace(t); return t; }
+      try {
+        const r = await fn();
+        if (Array.isArray(r)) replaceMany(r); else if (r) replace(r);
+        return r;
+      }
       catch (e) { setError(String(e?.message ?? e)); throw e; }
     }
-    const move = (t, s) => t.status === s ? undefined : run(() => store.update(t, { status: s })).catch(() => {});
+    // Anzeigereihenfolge eines Status: manuell sortiert (order), sonst zuletzt geändert zuerst.
+    const colAll = (s) => sortColumn(tickets.filter((x) => x.status === s));
+    // Verschiebt t an Position index der Zielspalte s (0 = oben) und schreibt die neue
+    // order; ein einziger Schreibvorgang, solange die Spalte schon nummeriert ist.
+    const place = (t, s, index) => run(() => store.reorder(
+      colAll(s).filter((x) => x.id !== t.id), { ...t, status: s }, index)).catch(() => {});
+    // Statuswechsel per Menü: landet am Ende der Zielspalte.
+    const move = (t, s) => t.status === s ? undefined : place(t, s, colAll(s).filter((x) => x.id !== t.id).length);
+    // Neue Tickets kommen an den Anfang einer schon manuell sortierten Spalte.
+    const topOrder = (s) => {
+      const xs = tickets.filter((x) => x.status === s && Number.isFinite(x.order)).map((x) => x.order);
+      return xs.length ? Math.min(...xs) - 1 : undefined;
+    };
 
     const q = query.trim().toLowerCase();
     const idHit = q ? findTicket(tickets, q, t).ticket : null;
     const matches = (t) => !q || t.id === idHit?.id || t.title.toLowerCase().includes(q) || t.parent === idHit?.id;
-    const visible = tickets.filter((t) => (!onlyMine || t.assignees.includes(viewer) || t.creator === viewer) && matches(t));
+    const show = (t) => (!onlyMine || t.assignees.includes(viewer) || t.creator === viewer) && matches(t);
     const byId = new Map(tickets.map((t) => [t.id, t]));
     const cols = showCancelled ? [...COLUMNS, "cancelled"] : COLUMNS;
 
@@ -351,10 +373,38 @@ export function apply(ctx) {
     const card = (tk) => {
       const kids = childrenOf(tickets, tk.id), pr = progress(kids);
       const up = tk.parent ? byId.get(tk.parent) : null;
+      const col = colAll(tk.status), pos = col.findIndex((x) => x.id === tk.id);
+      const mark = dropMark && dropMark.id === tk.id && dragId !== tk.id ? dropMark : null;
+      const onCardDrop = (e) => {
+        e.preventDefault(); e.stopPropagation();
+        const r = e.currentTarget.getBoundingClientRect();
+        const above = e.clientY < r.top + r.height / 2;
+        const id = e.dataTransfer.getData("text/x-ticket");
+        setDragOver(null); setDropMark(null); setDragId(null);
+        const src = tickets.find((x) => x.id === id);
+        if (!src || src.id === tk.id) return;
+        // Index in der Zielspalte ohne das gezogene Ticket: vor oder hinter dieser Karte.
+        const rest = colAll(tk.status).filter((x) => x.id !== src.id);
+        const i = rest.findIndex((x) => x.id === tk.id);
+        if (i < 0) return;
+        void place(src, tk.status, above ? i : i + 1);
+      };
       return h("div", {
       key: tk.id, draggable: true, role: "listitem",
-      onDragStart: (e) => { e.dataTransfer.setData("text/x-ticket", tk.id); e.dataTransfer.effectAllowed = "move"; },
-      style: { ...kit.card, cursor: "grab", gap: "6px", padding: "var(--space-3, 12px)" },
+      onDragStart: (e) => { e.dataTransfer.setData("text/x-ticket", tk.id); e.dataTransfer.effectAllowed = "move"; setDragId(tk.id); },
+      onDragEnd: () => { setDragId(null); setDropMark(null); setDragOver(null); },
+      onDragOver: (e) => {
+        if (dragId === tk.id) return;
+        e.preventDefault(); e.stopPropagation();
+        const r = e.currentTarget.getBoundingClientRect();
+        const above = e.clientY < r.top + r.height / 2;
+        setDragOver(tk.status);
+        setDropMark((m) => (m && m.id === tk.id && m.above === above ? m : { id: tk.id, above }));
+      },
+      onDragLeave: () => setDropMark((m) => (m && m.id === tk.id ? null : m)),
+      onDrop: onCardDrop,
+      style: { ...kit.card, cursor: "grab", gap: "6px", padding: "var(--space-3, 12px)",
+        ...(mark ? { boxShadow: mark.above ? "0 -3px 0 0 var(--border-focus, #6366f1)" : "0 3px 0 0 var(--border-focus, #6366f1)" } : null) },
     },
       h("div", { style: { display: "flex", alignItems: "center", gap: "6px", minWidth: 0 } },
         h(IdChip, { ticket: tk }),
@@ -373,17 +423,25 @@ export function apply(ctx) {
         h("span", { style: { marginLeft: "auto" } },
           ui?.Menu ? h(ui.Menu, { "aria-label": t("board.changeStatus", { title: tk.title }), align: "end",
             items: [...STATUSES.filter((s) => s !== tk.status).map((s) => ({ label: "→ " + st(s), onSelect: () => move(tk, s) })),
+              ...(pos > 0 ? [{ label: "↑ " + t("board.moveUp"), onSelect: () => place(tk, tk.status, pos - 1) }] : []),
+              ...(pos >= 0 && pos < col.length - 1 ? [{ label: "↓ " + t("board.moveDown"), onSelect: () => place(tk, tk.status, pos + 1) }] : []),
               { label: t("board.edit"), onSelect: () => setEdit({ ticket: tk }) },
               ...(tk.status !== "cancelled" ? [{ label: t("board.newSub"), onSelect: () => setEdit({ status: "todo", parent: tk.id }) }] : [])] }) : null)));
     };
 
     const column = (s) => {
-      const list = visible.filter((t) => t.status === s);
+      const list = colAll(s).filter(show);
+      const dropEnd = (e) => {
+        e.preventDefault(); setDragOver(null); setDropMark(null); setDragId(null);
+        const src = tickets.find((x) => x.id === e.dataTransfer.getData("text/x-ticket"));
+        if (!src || src.status === s) return;
+        void place(src, s, colAll(s).filter((x) => x.id !== src.id).length);
+      };
       return h("section", {
-        key: s, "aria-label": st(s),
-        onDragOver: (e) => { e.preventDefault(); setDragOver(s); },
+        key: s, "aria-label": st(s), title: dragId ? t("board.dropToReorder") : undefined,
+        onDragOver: (e) => { e.preventDefault(); setDragOver(s); setDropMark(null); },
         onDragLeave: () => setDragOver((d) => (d === s ? null : d)),
-        onDrop: (e) => { e.preventDefault(); setDragOver(null); const t = tickets.find((x) => x.id === e.dataTransfer.getData("text/x-ticket")); if (t) move(t, s); },
+        onDrop: dropEnd,
         style: { flex: "1 1 240px", minWidth: "220px", display: "flex", flexDirection: "column", gap: "var(--space-2, 8px)", padding: "var(--space-2, 8px)",
           borderRadius: "var(--radius-card, 10px)", background: dragOver === s ? "var(--affordance-subtle-hover, rgba(127,127,127,.14))" : "var(--affordance-subtle, rgba(127,127,127,.06))",
           outline: dragOver === s ? "2px dashed var(--border-focus, #6366f1)" : "none" },
@@ -420,7 +478,15 @@ export function apply(ctx) {
         onOpenTicket: (k) => setEdit({ ticket: k }),
         onNewChild: (t) => setEdit({ status: "todo", parent: t.id }),
         onClose: () => setEdit(null),
-        onSave: (f, ch) => edit?.ticket ? run(() => store.update(edit.ticket, f)) : run(() => store.create(ch, f)),
+        onSave: (f, ch) => edit?.ticket
+          ? run(async () => {
+              const was = edit.ticket.status;
+              const saved = await store.update(edit.ticket, f);
+              if (f.status === was) return saved;
+              const rest = colAll(f.status).filter((x) => x.id !== saved.id);
+              return store.reorder(rest, saved, rest.length);
+            })
+          : run(() => store.create(ch, { ...f, order: topOrder(f.status) })),
         onCancelTicket: edit?.ticket ? () => run(() => store.update(edit.ticket, { status: "cancelled" })) : undefined,
       }));
   }

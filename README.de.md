@@ -2,7 +2,7 @@
 
 *Sprache: [English](README.md) · [Español](README.es.md) · Deutsch*
 
-> Hinweis: Diese Datei ist die unveränderte Original-Fassung des Upstream-Repos. Die Änderungen dieser Fork (Tickets: i18n, Markdown, `buzz://`-Links) stehen in [README.md](README.md) (Englisch) und [README.es.md](README.es.md) (Spanisch).
+> Hinweis: Diese Datei ist die unveränderte Original-Fassung des Upstream-Repos. Die Änderungen dieser Fork (Tickets: i18n, Markdown, `buzz://`-Links, manuelle Kartenreihenfolge) stehen in [README.md](README.md) (Englisch) und [README.es.md](README.es.md) (Spanisch).
 
 Buzz-Plugins für gemeinsame Artefakte in Kanälen. Sie speichern als NIP-AR-Kanal-Artefakte (kind 45010).
 Zugriff = Kanal-Mitgliedschaft: Wer im Kanal ist, sieht und bearbeitet sie, Menschen wie Agents.

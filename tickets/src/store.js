@@ -2,7 +2,9 @@
 // Datenmodell wie Buzz' Tasks-Entwurf (block/buzz-app#3561, src/bundled/tasks/model.ts):
 // Tags: d (UUID), h (Kanal), type, title, op, prev, status, assignee (je Person),
 // creator (Unterzeichner der ersten Fassung, wird weitergetragen), via (Agent, nur Hinweis),
-// parent (UUID des Elterntickets im selben Kanal; UDS-Erweiterung, NIP-AR erlaubt Client-Tags).
+// parent (UUID des Elterntickets im selben Kanal; UDS-Erweiterung, NIP-AR erlaubt Client-Tags),
+// order (Nummer für die manuelle Reihenfolge in der Spalte; UDS-Erweiterung, fehlt sie,
+// gilt wie bisher „zuletzt geändert zuerst").
 // Unbekannte Tags und Inhaltsfelder anderer Clients bleiben beim Bearbeiten erhalten (NIP-AR „Client behavior“).
 // root (Gesprächsanker) zählt mit zu den erhaltenen Tags; auth-Tags gehören zur alten Fassung und fallen weg.
 // Kurz-ID: die ersten 6 Hex-Zeichen der UUID (#23df51), nur Anzeige und Suche.
@@ -25,7 +27,9 @@ const HEX64 = /^[0-9a-f]{64}$/;
 const en = translator("en");
 
 const tag = (e, n) => e?.tags?.find((t) => t[0] === n)?.[1];
-const KNOWN = new Set(["ar", "d", "h", "type", "title", "op", "prev", "status", "assignee", "creator", "via", "parent", "auth"]);
+const KNOWN = new Set(["ar", "d", "h", "type", "title", "op", "prev", "status", "assignee", "creator", "via", "parent", "order", "auth"]);
+// Schrittweite beim Durchnummerieren einer Spalte; dazwischen wird der Mittelwert gebildet.
+export const ORDER_STEP = 1000;
 export const shortId = (id) => String(id ?? "").replace(/-/g, "").slice(0, 6);
 // Findet ein Ticket per UUID, Kurz-ID oder Präfix (ab 4 Hex-Zeichen, „#“ optional).
 export function findTicket(list, ref, t = en) {
@@ -45,6 +49,8 @@ export function ticketOf(event) {
   let content = {};
   try { const c = JSON.parse(event.content || "{}"); if (c && typeof c === "object" && !Array.isArray(c)) content = c; } catch { return null; }
   const creator = tag(event, "creator"), via = tag(event, "via"), parent = tag(event, "parent");
+  const orderRaw = tag(event, "order");
+  const orderNum = orderRaw === undefined || orderRaw.trim() === "" ? NaN : Number(orderRaw);
   const { version: _v, description: _d, images: _i, ...extraContent } = content;
   return {
     id, channel,
@@ -56,6 +62,7 @@ export function ticketOf(event) {
     creator: HEX64.test(creator ?? "") ? creator : undefined,
     via: HEX64.test(via ?? "") ? via : undefined,
     parent: UUID.test(parent ?? "") && parent !== id ? parent : undefined,
+    order: Number.isFinite(orderNum) ? orderNum : undefined,
     shortId: shortId(id),
     extraTags: (event.tags ?? []).filter((t) => !KNOWN.has(t[0])),
     extraContent,
@@ -72,6 +79,19 @@ function newest(events) {
   return [...byD.values()].sort((a, b) => b.updatedAt - a.updatedAt || a.id.localeCompare(b.id));
 }
 
+// Anzeigereihenfolge einer Spalte: Tickets mit order aufsteigend (manuell sortiert),
+// danach die noch nicht sortierten wie bisher (zuletzt geändert zuerst).
+export function sortColumn(list) {
+  return list.slice().sort((a, b) => {
+    const ao = Number.isFinite(a.order) ? a.order : null;
+    const bo = Number.isFinite(b.order) ? b.order : null;
+    if (ao !== null && bo !== null) return (ao - bo) || (b.updatedAt - a.updatedAt) || a.id.localeCompare(b.id);
+    if (ao !== null) return -1;
+    if (bo !== null) return 1;
+    return (b.updatedAt - a.updatedAt) || a.id.localeCompare(b.id);
+  });
+}
+
 function checked(f, t = en) {
   const title = String(f.title ?? "").trim().replace(/\s+/g, " ");
   if (!title) throw new Error(t("err.titleRequired"));
@@ -82,7 +102,9 @@ function checked(f, t = en) {
   if (assignees.length > MAX_ASSIGNEES) throw new Error(t("err.tooManyAssignees", { n: MAX_ASSIGNEES }));
   const parent = f.parent || undefined;
   if (parent && !UUID.test(parent)) throw new Error(t("err.parentInvalid"));
-  return { title, description: String(f.description ?? ""), status: f.status, images: f.images ?? [], assignees, parent };
+  const order = f.order === undefined || f.order === null || f.order === "" ? undefined : Number(f.order);
+  if (order !== undefined && !Number.isFinite(order)) throw new Error(t("err.orderInvalid"));
+  return { title, description: String(f.description ?? ""), status: f.status, images: f.images ?? [], assignees, parent, order };
 }
 
 const isConflict = (e) => /conflict|prev|current revision|stale|outdated/i.test(String(e?.message ?? e));
@@ -120,6 +142,7 @@ export function createStore(getSession, t = en) {
         ...(creator ? [["creator", creator]] : []),
         ...(via ? [["via", via]] : []),
         ...(f.parent ? [["parent", f.parent]] : []),
+        ...(f.order !== undefined ? [["order", String(f.order)]] : []),
         ...(base?.extraTags ?? []),
       ],
     }, ac);
@@ -167,5 +190,28 @@ export function createStore(getSession, t = en) {
       }
     }
   }
-  return { list, get, create, update };
+  // Manuelle Reihenfolge in einer Spalte. column: die Tickets der Zielspalte in
+  // Anzeigereihenfolge (sortColumn) OHNE das verschobene Ticket; moved: das Ticket mit
+  // der Zielspalte in moved.status; index: 0..column.length.
+  // Sind alle Tickets der Spalte schon nummeriert, kostet eine Verschiebung genau einen
+  // Schreibvorgang (order als Mittelwert der Nachbarn); sonst wird die Spalte einmal in
+  // 1000er-Schritten durchnummeriert. Gibt alle Tickets der Spalte zurück (Stand danach).
+  async function reorder(column, moved, index, signal) {
+    const seq = column.slice();
+    const at = Math.max(0, Math.min(Math.trunc(index) || 0, seq.length));
+    seq.splice(at, 0, moved);
+    const ordered = column.every((x) => Number.isFinite(x.order));
+    const gap = ordered && at > 0 && at < seq.length - 1 ? seq[at + 1].order - seq[at - 1].order : Infinity;
+    if (ordered && gap > 1e-6) {
+      const order = at === 0 ? (seq.length > 1 ? seq[1].order - 1 : ORDER_STEP)
+        : at === seq.length - 1 ? seq[at - 1].order + 1
+        : (seq[at - 1].order + seq[at + 1].order) / 2;
+      return [await update(moved, { order }, signal)];
+    }
+    return Promise.all(seq.map((x, i) => {
+      const want = (i + 1) * ORDER_STEP;
+      return x.id !== moved.id && x.order === want ? x : update(x, { order: want }, signal);
+    }));
+  }
+  return { list, get, create, update, reorder };
 }
