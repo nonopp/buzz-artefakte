@@ -1,9 +1,9 @@
 // UDS Tickets: Kanban-Board pro Kanal auf Buzz-Tasks (NIP-AR, type buzz.task).
 // Menschen und Agents sind gleichwertig: Agents signieren mit ihrem eigenen Schlüssel.
 import { createStore, STATUSES, STATUS_LABEL, MAX_ASSIGNEES, shortId, findTicket } from "./store.js";
-import { buzzKit } from "../../shared/buzz-kit.js";
+import { buzzKit, ensureStyle } from "../../shared/buzz-kit.js";
 
-export const inject = ["react", "pages", "panels", "agents", "relay"];
+export const inject = ["react", "pages", "panels", "agents", "relay", "conversation"];
 
 const TARGET = /^uds-tickets:([0-9a-f-]{36})$/;
 const targetOf = (channel) => `uds-tickets:${channel}`;
@@ -19,6 +19,9 @@ export function apply(ctx) {
   const React = ctx.react;
   const kit = buzzKit(ctx);
   const { h, ui, Btn, TextInput, FieldBox, muted } = kit;
+  // Host-Markdown aus der Unterhaltung: erkennt Links (buzz://, https://) und macht sie anklickbar.
+  const Markdown = ctx.conversation?.ui?.Markdown;
+  ensureStyle("uds-tickets-css", ".uds-tk-carddesc p,.uds-tk-carddesc ul,.uds-tk-carddesc ol,.uds-tk-carddesc blockquote{margin:0 !important}.uds-tk-carddesc ul,.uds-tk-carddesc ol{padding-left:1.1em}");
   const session = () => ctx.relay.snapshot()?.session;
   const store = createStore(session);
   const agentSession = (client) => (ctx.agents.relay?.(client?.key)?.snapshot() ?? ctx.relay.snapshot())?.session;
@@ -73,13 +76,14 @@ export function apply(ctx) {
     const [people, setPeople] = React.useState([]);
     const [title, setTitle] = React.useState("");
     const [desc, setDesc] = React.useState("");
+    const [descEdit, setDescEdit] = React.useState(true);
     const [status, setStatus] = React.useState("todo");
     const [assignees, setAssignees] = React.useState([]);
     const [busy, setBusy] = React.useState(false);
     const [error, setError] = React.useState("");
     React.useEffect(() => {
       if (!open) return;
-      setTitle(ticket?.title ?? ""); setDesc(ticket?.description ?? ""); setStatus(ticket?.status ?? initialStatus ?? "todo");
+      setTitle(ticket?.title ?? ""); setDesc(ticket?.description ?? ""); setDescEdit(!ticket?.description); setStatus(ticket?.status ?? initialStatus ?? "todo");
       setAssignees(ticket?.assignees ?? []); setError(""); setBusy(false);
       const pre = initialParent ? tickets.find((t) => t.id === initialParent) : null;
       setParent(ticket?.parent ?? pre?.id ?? "");
@@ -134,13 +138,24 @@ export function apply(ctx) {
       style: { width: "100%", boxSizing: "border-box", font: "inherit", color: "inherit", padding: "8px 10px",
         background: "var(--surface-input, transparent)", border: "1px solid var(--border-standard, rgba(127,127,127,.3))", borderRadius: "var(--radius-control, 8px)" },
     }, h("option", { value: "" }, "Kanal wählen …"), ...channelChoices.map((c) => h("option", { key: c.id, value: c.id }, kit.label(c))))) : null;
+    const descInput = h("textarea", { value: desc, onChange: (e) => setDesc(e.target.value), rows: 4, "aria-label": "Beschreibung",
+        placeholder: "Details, Links auf PR, Commit, Thread oder Datei … (Markdown: Links werden anklickbar)",
+        style: { width: "100%", boxSizing: "border-box", resize: "vertical", font: "inherit", color: "inherit", padding: "8px 10px",
+          background: "var(--surface-input, transparent)", border: "1px solid var(--border-standard, rgba(127,127,127,.3))", borderRadius: "var(--radius-control, 8px)" } });
+    const descBox = h("div", { style: { padding: "8px 10px", minHeight: "2.6em", border: "1px solid var(--border-standard, rgba(127,127,127,.3))",
+        borderRadius: "var(--radius-control, 8px)", overflowWrap: "anywhere", maxHeight: "260px", overflowY: "auto" } },
+      h(Markdown, { content: desc, scale: "message", openLink: () => { onClose(); return false; } }));
+    const descField = h(FieldBox, { label: "Beschreibung" }, Markdown && desc.trim()
+      ? h("div", { style: { display: "grid", gap: "6px" } },
+          h("div", { role: "group", "aria-label": "Beschreibung bearbeiten oder ansehen", style: { display: "flex", gap: "6px" } },
+            h(Btn, { variant: descEdit ? "subtle" : "ghost", size: "sm", onClick: () => setDescEdit(true), "aria-pressed": descEdit }, "Bearbeiten"),
+            h(Btn, { variant: descEdit ? "ghost" : "subtle", size: "sm", onClick: () => setDescEdit(false), "aria-pressed": !descEdit }, "Vorschau")),
+          descEdit ? descInput : descBox)
+      : descInput);
     const body = h("div", { style: { display: "grid", gap: "var(--space-3, 12px)" } },
       channelField,
       h(FieldBox, { label: "Titel" }, h(TextInput, { value: title, onValueChange: setTitle, maxLength: 200, placeholder: "Was ist zu tun?", "aria-label": "Titel" })),
-      h(FieldBox, { label: "Beschreibung" }, h("textarea", { value: desc, onChange: (e) => setDesc(e.target.value), rows: 4, "aria-label": "Beschreibung",
-        placeholder: "Details, Links auf PR, Commit oder Datei …",
-        style: { width: "100%", boxSizing: "border-box", resize: "vertical", font: "inherit", color: "inherit", padding: "8px 10px",
-          background: "var(--surface-input, transparent)", border: "1px solid var(--border-standard, rgba(127,127,127,.3))", borderRadius: "var(--radius-control, 8px)" } })),
+      descField,
       parentField,
       h("div", { style: { display: "flex", alignItems: "center", gap: "var(--space-2, 8px)" } }, h("span", { style: muted }, "Status"), statusMenu),
       kidList,
@@ -232,7 +247,10 @@ export function apply(ctx) {
         style: { all: "unset", cursor: "pointer", fontSize: "var(--text-caption, 12px)", color: "var(--text-secondary)", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" } },
         `↳ Teil von #${shortId(up.id)} ${up.title}`) : null,
       h("button", { type: "button", onClick: () => setEdit({ ticket: t }), style: { all: "unset", cursor: "pointer", fontWeight: 600, lineHeight: 1.35, overflowWrap: "anywhere" } }, t.title),
-      t.description ? h("span", { style: { ...muted, fontSize: "var(--text-body-sm, 13px)", display: "-webkit-box", WebkitLineClamp: 2, WebkitBoxOrient: "vertical", overflow: "hidden" } }, t.description) : null,
+      t.description ? (Markdown
+        ? h("div", { className: "uds-tk-carddesc", style: { ...muted, fontSize: "var(--text-body-sm, 13px)", lineHeight: 1.4, maxHeight: "2.9em", overflow: "hidden", overflowWrap: "anywhere" } },
+            h(Markdown, { content: t.description, scale: "message" }))
+        : h("span", { style: { ...muted, fontSize: "var(--text-body-sm, 13px)", display: "-webkit-box", WebkitLineClamp: 2, WebkitBoxOrient: "vertical", overflow: "hidden" } }, t.description)) : null,
       h("div", { style: { display: "flex", flexWrap: "wrap", gap: "4px", alignItems: "center" } },
         pr.all ? h(kit.Badge, { key: "sub", title: `${pr.done} von ${pr.all} Untertickets erledigt`, tone: pr.done === pr.all ? "success" : undefined }, `☑ ${pr.done}/${pr.all}`) : null,
         ...t.assignees.map((pk) => chip(nameOf(people, pk), agentOf(people, pk))),
@@ -389,7 +407,7 @@ export function apply(ctx) {
 
   ctx.agents.addInstructions({
     id: "usage",
-    text: "Tickets (Kanban) gehören zu einem Kanal. Werkzeuge tickets_*: auflisten, anlegen, Status/Zuständige/Text ändern, Board neben dem Chat öffnen. Du signierst selbst; übernimm Tickets, an denen du arbeitest (assignees mit deinem Pubkey, Status in_progress), und setze done mit Beleg-Link in der Beschreibung. Jedes Ticket hat eine Kurz-ID (#23df51, short_id), mit der du es in Nachrichten nennst und in tickets_update ansprichst. Große Aufgaben teilst du in Untertickets (tickets_create mit parent).",
+    text: "Tickets (Kanban) gehören zu einem Kanal. Werkzeuge tickets_*: auflisten, anlegen, Status/Zuständige/Text ändern, Board neben dem Chat öffnen. Du signierst selbst; übernimm Tickets, an denen du arbeitest (assignees mit deinem Pubkey, Status in_progress), und setze done mit Beleg-Link in der Beschreibung. Jedes Ticket hat eine Kurz-ID (#23df51, short_id), mit der du es in Nachrichten nennst und in tickets_update ansprichst. Große Aufgaben teilst du in Untertickets (tickets_create mit parent). Die Beschreibung ist Markdown: Links auf Threads (buzz://channel/<kanal>?thread=<nachricht>), PRs oder Dateien werden anklickbar dargestellt.",
   });
 
   ctx.agents.addTool({
