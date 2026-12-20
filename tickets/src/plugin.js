@@ -18,6 +18,77 @@ const SELECT_STYLE = { width: "100%", boxSizing: "border-box", font: "inherit", 
   background: "var(--surface-input, transparent)", border: "1px solid var(--border-standard, rgba(127,127,127,.3))", borderRadius: "var(--radius-control, 8px)" };
 const readOverride = () => { try { return localStorage.getItem(OVERRIDE_KEY) || ""; } catch { return ""; } };
 
+// Buzz-Links: Das Host-Markdown verlinkt nur http(s)/mailto automatisch. Nackte buzz://-URLs
+// werden deshalb vor dem Rendern in Markdown-Links umgewandelt, und beim Einfügen wird ein
+// Community-Link (…/open/message?…) in die buzz://-Form umgeschrieben – wie im Composer.
+const CHANNEL_RE = /^[a-zA-Z0-9][a-zA-Z0-9._-]{0,255}$/;
+const HEX64_RE = /^[a-f0-9]{64}$/i;
+const BUZZ_URL_HEAD = /^buzz:\/\/(channel\/|message[\/?]|dm\/|agent\/|settings|plugin|entity\/)/i;
+
+function trimUrlTail(u) {
+  let s = u;
+  for (;;) {
+    const c = s.slice(-1);
+    if (!c) break;
+    if (c === ")" && (s.match(/\)/g) || []).length > (s.match(/\(/g) || []).length) { s = s.slice(0, -1); continue; }
+    if (".,;:!?'\"”’»>]".indexOf(c) !== -1) { s = s.slice(0, -1); continue; }
+    break;
+  }
+  return s;
+}
+
+// Nackte buzz://-URLs in Textsegmenten (außerhalb von Code) in [url](<url>) verwandeln.
+function linkifyBuzzSegment(text) {
+  if (text.indexOf("buzz://") === -1) return text;
+  let out = "", i = 0;
+  while (i < text.length) {
+    const start = text.indexOf("buzz://", i);
+    if (start === -1) { out += text.slice(i); break; }
+    const prev = start > 0 ? text[start - 1] : "";
+    if (prev && /[\w(<"'[=\/]/.test(prev)) { out += text.slice(i, start + 7); i = start + 7; continue; }
+    let end = start + 7;
+    while (end < text.length && !/[\s<>\[\]()]/.test(text[end])) end++;
+    const url = trimUrlTail(text.slice(start, end));
+    if (!BUZZ_URL_HEAD.test(url)) { out += text.slice(i, start + 7); i = start + 7; continue; }
+    out += text.slice(i, start) + "[" + url + "](<" + url + ">)";
+    i = start + url.length;
+  }
+  return out;
+}
+
+export function linkifyBuzz(md) {
+  if (typeof md !== "string" || md.indexOf("buzz://") === -1) return md;
+  let fence = false;
+  let open = "";
+  return md.split("\n").map((line) => {
+    const f = /^\s*(```|~~~)/.exec(line);
+    if (f) { if (!fence) { fence = true; open = f[1]; } else if (f[1] === open) { fence = false; open = ""; } return line; }
+    if (fence) return line;
+    const parts = line.split(/(`+[^`]*`+)/);
+    return parts.map((part, idx) => (idx % 2 === 1 ? part : linkifyBuzzSegment(part))).join("");
+  }).join("\n");
+}
+
+// Community-Link (…/open/message?channel=…&id=…[&thread=…] oder …/open/channel/<id>) → buzz://-Form.
+export function buzzLinkFromUrl(text) {
+  const s = String(text || "").trim();
+  const m = /^https?:\/\/[^\/\s?#]+\/open\/(.+)$/i.exec(s);
+  if (!m) return null;
+  const rest = m[1];
+  const msg = /^message\?([^\s#]*)$/.exec(rest);
+  if (msg) {
+    let q;
+    try { q = new URLSearchParams(msg[1]); } catch { return null; }
+    const ch = q.get("channel") || "", id = q.get("id") || "", th = q.get("thread");
+    if (!CHANNEL_RE.test(ch) || !HEX64_RE.test(id)) return null;
+    if (th !== null && !HEX64_RE.test(th)) return null;
+    return "buzz://message?channel=" + ch + "&id=" + id + (th ? "&thread=" + th : "");
+  }
+  const ch = /^channel\/([^\/\s?#]+)(?:\/([a-f0-9]{64}))?$/i.exec(rest);
+  if (ch && CHANNEL_RE.test(ch[1])) return "buzz://channel/" + ch[1] + (ch[2] ? "/" + ch[2].toLowerCase() : "");
+  return null;
+}
+
 export function apply(ctx) {
   const React = ctx.react;
   const kit = buzzKit(ctx);
@@ -166,13 +237,26 @@ export function apply(ctx) {
     const channelField = choosing ? h(FieldBox, { label: t("dlg.channel") }, h("select", {
       value: chan, onChange: (e) => pickChannel(e.target.value), "aria-label": t("dlg.channel"), style: selectStyle,
     }, h("option", { value: "" }, t("dlg.channelPick")), ...channelChoices.map((c) => h("option", { key: c.id, value: c.id }, kit.label(c))))) : null;
-    const descInput = h("textarea", { value: desc, onChange: (e) => setDesc(e.target.value), rows: 4, "aria-label": t("dlg.description"),
+    // Eingefügte Community-Links (…/open/message?…) werden zu buzz://-Links wie im Composer.
+    const onDescPaste = (e) => {
+      const txt = e.clipboardData?.getData?.("text/plain") || "";
+      const link = buzzLinkFromUrl(txt);
+      if (!link) return;
+      e.preventDefault();
+      const el = e.currentTarget;
+      const from = typeof el.selectionStart === "number" ? el.selectionStart : desc.length;
+      const to = typeof el.selectionEnd === "number" ? el.selectionEnd : from;
+      setDesc(desc.slice(0, from) + link + desc.slice(to));
+      const pos = from + link.length;
+      requestAnimationFrame(() => { try { el.selectionStart = el.selectionEnd = pos; } catch {} });
+    };
+    const descInput = h("textarea", { value: desc, onChange: (e) => setDesc(e.target.value), onPaste: onDescPaste, rows: 4, "aria-label": t("dlg.description"),
         placeholder: t("dlg.descPlaceholder"),
         style: { width: "100%", boxSizing: "border-box", resize: "vertical", font: "inherit", color: "inherit", padding: "8px 10px",
           background: "var(--surface-input, transparent)", border: "1px solid var(--border-standard, rgba(127,127,127,.3))", borderRadius: "var(--radius-control, 8px)" } });
     const descBox = h("div", { style: { padding: "8px 10px", minHeight: "2.6em", border: "1px solid var(--border-standard, rgba(127,127,127,.3))",
         borderRadius: "var(--radius-control, 8px)", overflowWrap: "anywhere", maxHeight: "260px", overflowY: "auto" } },
-      h(Markdown, { content: desc, scale: "message", openLink: () => { onClose(); return false; } }));
+      h(Markdown, { content: linkifyBuzz(desc), scale: "message", openLink: () => { onClose(); return false; } }));
     const descField = h(FieldBox, { label: t("dlg.description") }, Markdown && desc.trim()
       ? h("div", { style: { display: "grid", gap: "6px" } },
           h("div", { role: "group", "aria-label": t("dlg.descEditorAria"), style: { display: "flex", gap: "6px" } },
@@ -281,7 +365,7 @@ export function apply(ctx) {
       h("button", { type: "button", onClick: () => setEdit({ ticket: tk }), style: { all: "unset", cursor: "pointer", fontWeight: 600, lineHeight: 1.35, overflowWrap: "anywhere" } }, tk.title),
       tk.description ? (Markdown
         ? h("div", { className: "uds-tk-carddesc", style: { ...muted, fontSize: "var(--text-body-sm, 13px)", lineHeight: 1.4, maxHeight: "2.9em", overflow: "hidden", overflowWrap: "anywhere" } },
-            h(Markdown, { content: tk.description, scale: "message" }))
+            h(Markdown, { content: linkifyBuzz(tk.description), scale: "message" }))
         : h("span", { style: { ...muted, fontSize: "var(--text-body-sm, 13px)", display: "-webkit-box", WebkitLineClamp: 2, WebkitBoxOrient: "vertical", overflow: "hidden" } }, tk.description)) : null,
       h("div", { style: { display: "flex", flexWrap: "wrap", gap: "4px", alignItems: "center" } },
         pr.all ? h(kit.Badge, { key: "sub", title: t("board.subProgress", { done: pr.done, all: pr.all }), tone: pr.done === pr.all ? "success" : undefined }, `☑ ${pr.done}/${pr.all}`) : null,
