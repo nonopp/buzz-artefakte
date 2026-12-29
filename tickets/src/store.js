@@ -17,7 +17,7 @@ import { translator } from "./i18n.js";
 
 export const KIND = 45010;
 export const TYPE = "buzz.task";
-export const STATUSES = ["todo", "in_progress", "done", "cancelled"];
+export const STATUSES = ["todo", "in_progress", "review", "done", "cancelled"];
 export const MAX_ASSIGNEES = 4;
 const MAX_TITLE = 200;
 const H_BATCH = 50;

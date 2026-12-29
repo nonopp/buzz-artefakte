@@ -13,8 +13,9 @@ export const OVERRIDE_KEY = "uds.tickets.locale";
 
 const DICT = {
   en: {
-    "status.todo": "Open",
+    "status.todo": "To do",
     "status.in_progress": "In progress",
+    "status.review": "Pending review",
     "status.done": "Done",
     "status.cancelled": "Cancelled",
 
@@ -34,6 +35,10 @@ const DICT = {
     "id.copy": "Copy ID {ref} (full ID {id})",
     "id.copyLabel": "Copy ID {ref}",
     "id.copied": "copied ✓",
+    "id.menuAria": "ID options",
+    "id.copyCode": "Copy code {ref}",
+    "id.copyId": "Copy full ID",
+    "id.copiedId": "ID copied ✓",
 
     "dlg.parent": "Part of (parent ticket)",
     "dlg.parentAria": "Parent ticket",
@@ -118,6 +123,7 @@ const DICT = {
   de: {
     "status.todo": "Offen",
     "status.in_progress": "In Arbeit",
+    "status.review": "Wartet auf Prüfung",
     "status.done": "Erledigt",
     "status.cancelled": "Abgebrochen",
 
@@ -137,6 +143,10 @@ const DICT = {
     "id.copy": "ID {ref} kopieren (volle ID {id})",
     "id.copyLabel": "ID {ref} kopieren",
     "id.copied": "kopiert ✓",
+    "id.menuAria": "ID-Optionen",
+    "id.copyCode": "Code {ref} kopieren",
+    "id.copyId": "Volle ID kopieren",
+    "id.copiedId": "ID kopiert ✓",
 
     "dlg.parent": "Teil von (Elternticket)",
     "dlg.parentAria": "Elternticket",
@@ -219,8 +229,9 @@ const DICT = {
   },
 
   es: {
-    "status.todo": "Abierto",
+    "status.todo": "Pendiente",
     "status.in_progress": "En curso",
+    "status.review": "Pendiente de validación",
     "status.done": "Hecho",
     "status.cancelled": "Cancelado",
 
@@ -240,6 +251,10 @@ const DICT = {
     "id.copy": "Copiar ID {ref} (ID completa {id})",
     "id.copyLabel": "Copiar ID {ref}",
     "id.copied": "copiado ✓",
+    "id.menuAria": "Opciones del código",
+    "id.copyCode": "Copiar código {ref}",
+    "id.copyId": "Copiar ID completa",
+    "id.copiedId": "ID copiada ✓",
 
     "dlg.parent": "Parte de (ticket padre)",
     "dlg.parentAria": "Ticket padre",

@@ -11,7 +11,7 @@ const targetOf = (channel) => `uds-tickets:${channel}`;
 // Tabler "layout-kanban" (currentColor, Strich 2) wie die Buzz-Icons.
 const SVG = '<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path stroke="none" d="M0 0h24v24H0z" fill="none"/><path d="M4 4l6 0"/><path d="M14 4l6 0"/><path d="M4 10a2 2 0 0 1 2 -2h2a2 2 0 0 1 2 2v8a2 2 0 0 1 -2 2h-2a2 2 0 0 1 -2 -2z"/><path d="M14 10a2 2 0 0 1 2 -2h2a2 2 0 0 1 2 2v2a2 2 0 0 1 -2 2h-2a2 2 0 0 1 -2 -2z"/></svg>';
 const ICON = "data:image/svg+xml," + encodeURIComponent(SVG);
-const COLUMNS = ["todo", "in_progress", "done"];
+const COLUMNS = ["todo", "in_progress", "review", "done"];
 const LAST = "uds.tickets.channel";
 const ALL = "*"; // Pseudo-Kanal „Alle Kanäle“
 const SELECT_STYLE = { width: "100%", boxSizing: "border-box", font: "inherit", color: "inherit", padding: "8px 10px",
@@ -95,7 +95,7 @@ export function apply(ctx) {
   const { h, ui, Btn, TextInput, FieldBox, muted } = kit;
   // Host-Markdown aus der Unterhaltung: erkennt Links (buzz://, https://) und macht sie anklickbar.
   const Markdown = ctx.conversation?.ui?.Markdown;
-  ensureStyle("uds-tickets-css", ".uds-tk-carddesc p,.uds-tk-carddesc ul,.uds-tk-carddesc ol,.uds-tk-carddesc blockquote{margin:0 !important}.uds-tk-carddesc ul,.uds-tk-carddesc ol{padding-left:1.1em}");
+  ensureStyle("uds-tickets-css", ".uds-tk-carddesc p,.uds-tk-carddesc ul,.uds-tk-carddesc ol,.uds-tk-carddesc blockquote{margin:0 !important}.uds-tk-carddesc ul,.uds-tk-carddesc ol{padding-left:1.1em}.uds-tk-labels{scrollbar-width:none}.uds-tk-labels::-webkit-scrollbar{display:none}");
   // Sprache: Override aus localStorage, sonst Systemsprache, sonst Englisch (siehe i18n.js).
   let locale = detectLocale(readOverride());
   const localeSubs = new Set();
@@ -156,20 +156,73 @@ export function apply(ctx) {
   }
   const progress = (kids) => { const live = kids.filter((k) => k.status !== "cancelled"); return { done: live.filter((k) => k.status === "done").length, all: live.length }; };
 
-  // Kurz-ID zum Referenzieren: Klick kopiert „#23df51“.
-  function IdChip({ ticket }) {
+  // Kurz-ID zum Referenzieren: Klick kopiert „#23df51“, Rechtsklick öffnet das Kopiermenü.
+  function IdChip({ ticket, onMenu }) {
     const [copied, setCopied] = React.useState(false);
     const ref = "#" + shortId(ticket.id);
     const copy = async (e) => {
       e.stopPropagation();
       try { await navigator.clipboard.writeText(ref); setCopied(true); setTimeout(() => setCopied(false), 1200); } catch { /* ohne Zwischenablage */ }
     };
-    return h("button", { type: "button", onClick: copy, title: t("id.copy", { ref, id: ticket.id }), "aria-label": t("id.copyLabel", { ref }),
+    return h("button", { type: "button", onClick: copy, onContextMenu: (e) => onMenu?.(e, ticket),
+      title: t("id.copy", { ref, id: ticket.id }), "aria-label": t("id.copyLabel", { ref }), "aria-haspopup": "menu",
       style: { all: "unset", cursor: "copy", fontFamily: "var(--font-mono, ui-monospace, monospace)", fontSize: "var(--text-caption, 12px)",
-        color: "var(--text-metadata, var(--text-secondary))", padding: "0 2px", borderRadius: "4px" } }, copied ? t("id.copied") : ref);
+        color: "var(--text-metadata, var(--text-secondary))", padding: "0 2px", borderRadius: "4px", whiteSpace: "nowrap", flex: "0 0 auto" } },
+      copied ? t("id.copied") : ref);
   }
 
-  const chip = (text, agent) => h(kit.Badge, { key: text, title: agent ? t("badge.agent") : t("badge.human") }, agent ? "🤖 " + text : text);
+  // Rechtsklick-Menü (auf der ID oder irgendwo auf der Karte): Kurz-ID oder volle UUID kopieren.
+  function IdMenu({ at, ticket, onClose, closeRef }) {
+    const [done, setDone] = React.useState("");
+    React.useEffect(() => {
+      if (!at) return;
+      setDone("");
+      const close = () => onClose();
+      const key = (e) => { if (e.key === "Escape") onClose(); };
+      document.addEventListener("pointerdown", close);
+      document.addEventListener("keydown", key);
+      window.addEventListener("blur", close);
+      return () => { document.removeEventListener("pointerdown", close); document.removeEventListener("keydown", key); window.removeEventListener("blur", close); };
+    }, [at]);
+    if (!at) return null;
+    const ref = "#" + shortId(ticket.id);
+    const copy = async (text, mark) => {
+      try { await navigator.clipboard.writeText(text); setDone(mark); setTimeout(() => { setDone(""); onClose(); }, 800); } catch { onClose(); }
+    };
+    const item = (label, text, mark) => h("button", { type: "button", role: "menuitem",
+      onPointerDown: (e) => { e.stopPropagation(); void copy(text, mark); },
+      style: { all: "unset", display: "block", boxSizing: "border-box", width: "100%", cursor: "pointer", padding: "6px 10px",
+        borderRadius: "6px", fontSize: "var(--text-body-sm, 13px)", color: "inherit", whiteSpace: "nowrap" } },
+      done === mark ? (mark === "ref" ? t("id.copied") : t("id.copiedId")) : label);
+    return h("div", { ref: closeRef, role: "menu", "aria-label": t("id.menuAria"), onPointerDown: (e) => e.stopPropagation(),
+      onContextMenu: (e) => e.preventDefault(),
+      style: { position: "fixed", left: Math.max(4, Math.min(at.x, (window.innerWidth || 1200) - 230)), top: Math.max(4, Math.min(at.y, (window.innerHeight || 800) - 96)),
+        zIndex: 9999, minWidth: "210px", padding: "4px", borderRadius: "8px", background: "var(--surface-raised, var(--background-primary, #fff))",
+        border: "1px solid var(--border-standard, rgba(127,127,127,.3))", boxShadow: "0 8px 24px rgba(0,0,0,.28)" } },
+      item(t("id.copyCode", { ref }), ref, "ref"), item(t("id.copyId"), ticket.id, "id"));
+  }
+
+  // Farbige Zuständigkeits-Etiketten: Agents rot, Menschen in kühlen Tönen (fester Ton je Pubkey).
+  const AGENT_HUE = 2;
+  const HUMAN_HUES = [214, 262, 187, 152];
+  const HUE_OF = new Map();
+  function chipHue(pk, agent) {
+    if (agent) return AGENT_HUE;
+    const k = String(pk);
+    if (!HUE_OF.has(k)) { let n = 0; for (let i = 0; i < k.length; i++) n = (n * 31 + k.charCodeAt(i)) % 997; HUE_OF.set(k, HUMAN_HUES[n % HUMAN_HUES.length]); }
+    return HUE_OF.get(k);
+  }
+  const hueBg = (hue, a) => `hsl(${hue} 80% 50% / ${a})`;
+  const dot = (hue, key) => h("span", { key, "aria-hidden": "true",
+    style: { width: "6px", height: "6px", borderRadius: "999px", background: `hsl(${hue} 80% 48%)`, flex: "0 0 auto" } });
+  function chip(name, agent, pk) {
+    const hue = chipHue(pk, agent);
+    return h("span", { key: pk, title: agent ? t("badge.agent") : t("badge.human"), "data-agent": agent ? "1" : "0",
+      style: { display: "inline-flex", alignItems: "center", gap: "4px", flex: "0 0 auto", maxWidth: "170px", padding: "1px 8px 1px 6px",
+        borderRadius: "999px", fontSize: "var(--text-caption, 12px)", lineHeight: 1.5, whiteSpace: "nowrap", overflow: "hidden",
+        textOverflow: "ellipsis", color: "inherit", background: hueBg(hue, 0.16), border: `1px solid ${hueBg(hue, 0.5)}` } },
+      dot(hue), (agent ? "🤖 " : "") + name);
+  }
 
   // ---------- Formular (Anlegen und Bearbeiten) ----------
   function TicketDialog({ open, ticket, channel: fixed, channelChoices, initialStatus, initialParent, tickets = [], onClose, onSave, onCancelTicket, onOpenTicket, onNewChild }) {
@@ -209,12 +262,13 @@ export function apply(ctx) {
       : h("select", { value: status, onChange: (e) => setStatus(e.target.value), "aria-label": t("badge.status") }, ...STATUSES.map((s) => h("option", { key: s, value: s }, st(s))));
     const person = (p) => {
       const on = assignees.includes(p.pubkey);
+      const hue = chipHue(p.pubkey, p.agent);
       return h("button", { key: p.pubkey, type: "button", role: "checkbox", "aria-checked": on, onClick: () => toggle(p.pubkey),
         disabled: !on && assignees.length >= MAX_ASSIGNEES,
         style: { display: "inline-flex", alignItems: "center", gap: "6px", padding: "4px 10px", borderRadius: "999px", font: "inherit", cursor: "pointer", color: "inherit",
-          border: "1px solid " + (on ? "var(--border-focus, #6366f1)" : "var(--border-standard, rgba(127,127,127,.3))"),
-          background: on ? "var(--surface-accent-subtle, rgba(99,102,241,.16))" : "transparent" } },
-        on ? "✓" : "", (p.agent ? "🤖 " : "") + p.name);
+          border: "1px solid " + (on ? hueBg(hue, 0.6) : "var(--border-standard, rgba(127,127,127,.3))"),
+          background: on ? hueBg(hue, 0.16) : "transparent" } },
+        on ? "✓" : "", dot(hue), (p.agent ? "🤖 " : "") + p.name);
     };
     const choosing = !ticket && channelChoices?.length && !initialParent;
     const blocked = ticket ? descendants(tickets, ticket.id) : new Set();
@@ -309,6 +363,8 @@ export function apply(ctx) {
     const [dragOver, setDragOver] = React.useState(null);
     const [dragId, setDragId] = React.useState(null);
     const [dropMark, setDropMark] = React.useState(null); // {id, above}: Einfügemarke über/unter einer Karte
+    const [idMenu, setIdMenu] = React.useState(null); // {ticket, x, y}: Rechtsklick-Menü zum Kopieren von ID/Code
+    const openIdMenu = (e, tk) => { e.preventDefault(); e.stopPropagation(); setIdMenu({ ticket: tk, x: e.clientX, y: e.clientY }); };
     const frame = React.useRef(null);
     const fs = kit.useFullscreen(frame, frame);
     const viewer = session()?.viewer;
@@ -390,7 +446,7 @@ export function apply(ctx) {
         void place(src, tk.status, above ? i : i + 1);
       };
       return h("div", {
-      key: tk.id, draggable: true, role: "listitem",
+      key: tk.id, draggable: true, role: "listitem", onContextMenu: (e) => openIdMenu(e, tk),
       onDragStart: (e) => { e.dataTransfer.setData("text/x-ticket", tk.id); e.dataTransfer.effectAllowed = "move"; setDragId(tk.id); },
       onDragEnd: () => { setDragId(null); setDropMark(null); setDragOver(null); },
       onDragOver: (e) => {
@@ -407,7 +463,7 @@ export function apply(ctx) {
         ...(mark ? { boxShadow: mark.above ? "0 -3px 0 0 var(--border-focus, #6366f1)" : "0 3px 0 0 var(--border-focus, #6366f1)" } : null) },
     },
       h("div", { style: { display: "flex", alignItems: "center", gap: "6px", minWidth: 0 } },
-        h(IdChip, { ticket: tk }),
+        h(IdChip, { ticket: tk, onMenu: openIdMenu }),
         all ? h("span", { style: { maxWidth: "100%", overflow: "hidden" } }, h(kit.Badge, { title: t("badge.channel") }, chanName(tk.channel))) : null),
       up ? h("button", { type: "button", onClick: () => setEdit({ ticket: up }), title: t("board.openParent"),
         style: { all: "unset", cursor: "pointer", fontSize: "var(--text-caption, 12px)", color: "var(--text-secondary)", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" } },
@@ -417,10 +473,11 @@ export function apply(ctx) {
         ? h("div", { className: "uds-tk-carddesc", style: { ...muted, fontSize: "var(--text-body-sm, 13px)", lineHeight: 1.4, maxHeight: "2.9em", overflow: "hidden", overflowWrap: "anywhere" } },
             h(Markdown, { content: linkifyBuzz(tk.description), scale: "message", session: session() }))
         : h("span", { style: { ...muted, fontSize: "var(--text-body-sm, 13px)", display: "-webkit-box", WebkitLineClamp: 2, WebkitBoxOrient: "vertical", overflow: "hidden" } }, tk.description)) : null,
-      h("div", { style: { display: "flex", flexWrap: "wrap", gap: "4px", alignItems: "center" } },
-        pr.all ? h(kit.Badge, { key: "sub", title: t("board.subProgress", { done: pr.done, all: pr.all }), tone: pr.done === pr.all ? "success" : undefined }, `☑ ${pr.done}/${pr.all}`) : null,
-        ...tk.assignees.map((pk) => chip(nameOf(people, pk), agentOf(people, pk))),
-        h("span", { style: { marginLeft: "auto" } },
+      h("div", { style: { display: "flex", gap: "4px", alignItems: "center", minWidth: 0 } },
+        h("div", { className: "uds-tk-labels", style: { display: "flex", flexWrap: "nowrap", gap: "4px", alignItems: "center", flex: "1 1 auto", minWidth: 0, overflowX: "auto", padding: "1px 0" } },
+          pr.all ? h(kit.Badge, { key: "sub", title: t("board.subProgress", { done: pr.done, all: pr.all }), tone: pr.done === pr.all ? "success" : undefined }, `☑ ${pr.done}/${pr.all}`) : null,
+          ...tk.assignees.map((pk) => chip(nameOf(people, pk), agentOf(people, pk), pk))),
+        h("span", { style: { marginLeft: "auto", flex: "0 0 auto" } },
           ui?.Menu ? h(ui.Menu, { "aria-label": t("board.changeStatus", { title: tk.title }), align: "end",
             items: [...STATUSES.filter((s) => s !== tk.status).map((s) => ({ label: "→ " + st(s), onSelect: () => move(tk, s) })),
               ...(pos > 0 ? [{ label: "↑ " + t("board.moveUp"), onSelect: () => place(tk, tk.status, pos - 1) }] : []),
@@ -473,6 +530,7 @@ export function apply(ctx) {
       error ? h("p", { role: "alert", className: "uds-error", style: { margin: "0 var(--space-4, 16px) var(--space-2, 8px)" } }, error) : null,
       h("div", { style: { flex: 1, minHeight: page ? 0 : "320px", display: "flex", gap: "var(--space-3, 12px)", alignItems: "stretch", overflowX: "auto", padding: "0 var(--space-4, 16px) var(--space-4, 16px)" } },
         ...cols.map(column)),
+      h(IdMenu, { at: idMenu, ticket: idMenu?.ticket, onClose: () => setIdMenu(null) }),
       h(TicketDialog, {
         open: Boolean(edit), ticket: edit?.ticket, initialStatus: edit?.status, initialParent: edit?.parent, tickets, channel, channelChoices: all ? channels : null,
         onOpenTicket: (k) => setEdit({ ticket: k }),
@@ -588,12 +646,12 @@ export function apply(ctx) {
       ...(kids.length ? { subtickets: kids.map((k) => ({ id: k.id, short_id: "#" + shortId(k.id), title: k.title, status: k.status })) } : {}),
       description: t.description, updated: new Date(t.updatedAt * 1000).toISOString() };
   };
-  const statusArg = { type: "string", enum: STATUSES, description: "todo (open), in_progress, done, cancelled" };
+  const statusArg = { type: "string", enum: STATUSES, description: "todo (open, not started), in_progress (someone is working on it), review (done, waiting for a human to validate), done (validated), cancelled" };
   const hex = (list) => (list ?? []).map(String).map((p) => p.trim().toLowerCase());
 
   ctx.agents.addInstructions({
     id: "usage",
-    text: "Tickets (kanban) belong to a channel. Tools tickets_*: list, create, change status/assignees/text, open the board next to the chat. You sign yourself; take tickets you work on (assignees with your pubkey, status in_progress) and set them to done with a proof link in the description. Every ticket has a short ID (#23df51, short_id) — use it to refer to the ticket in messages and in tickets_update. Split large tasks into subtickets (tickets_create with parent). The description is Markdown: links to threads (buzz://channel/<channel>?thread=<message>), PRs or files are rendered clickable.",
+    text: "Tickets (kanban) belong to a channel. Tools tickets_*: list, create, change status/assignees/text, open the board next to the chat. You sign yourself; take tickets you work on (assignees with your pubkey, status in_progress) and set them to review with a proof link in the description — only a human moves a ticket from review to done (validation column). Every ticket has a short ID (#23df51, short_id) — use it to refer to the ticket in messages and in tickets_update. Split large tasks into subtickets (tickets_create with parent). The description is Markdown: links to threads (buzz://channel/<channel>?thread=<message>), PRs or files are rendered clickable.",
   });
 
   ctx.agents.addTool({
@@ -607,7 +665,7 @@ export function apply(ctx) {
       const chans = one ? [{ id: one }] : await agentChannels(client);
       const names = new Map(chans.map((c) => [c.id, c.name]));
       const list = await agentStore(client).list(chans.map((c) => c.id), client?.signal);
-      const want = args?.status?.length ? args.status : ["todo", "in_progress", "done"];
+      const want = args?.status?.length ? args.status : ["todo", "in_progress", "review", "done"];
       let who = args?.assignee?.trim().toLowerCase();
       if (who === "me") who = agentSession(client)?.viewer;
       return reply(list.filter((t) => want.includes(t.status) && (!who || t.assignees.includes(who)))
