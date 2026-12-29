@@ -600,11 +600,11 @@ export function apply(ctx) {
     },
   });
 
-  // ---------- Seitenleiste: eigene offene Etiketten (Pendientes) ----------
-  // Alles, wo ich (Person oder Agent) etikettiert bin und noch etwas zu tun ist:
-  // todo (wartet auf jemanden), in_progress (läuft), review (wartet auf meine Prüfung).
+  // ---------- Seitenleiste: Ticket-Hinweis an der Zeile der Person (Direct messages) ----------
+  // An der DM-Zeile einer Person/eines Agents steht, wie viele offene Tickets ihr zugewiesen sind;
+  // farbig, wenn eines davon auch mir zugewiesen ist (wartet auf meine Aktion).
   const PENDING = ["todo", "in_progress", "review"];
-  const pendingBox = { list: [], chans: [], busy: false, subs: new Set() };
+  const pendingBox = { open: [], me: undefined, busy: false, subs: new Set() };
   const pendingEmit = () => { for (const f of [...pendingBox.subs]) { try { f(); } catch { /* egal */ } } };
   async function refreshPending() {
     if (pendingBox.busy) return;
@@ -613,63 +613,64 @@ export function apply(ctx) {
       const cs = (await kit.channels()).filter((c) => !c.dm);
       const me = session()?.viewer;
       const list = me ? await store.list(cs.map((c) => c.id)) : [];
-      const keys = [...new Set(list.flatMap((tk) => tk.assignees).filter(Boolean))];
+      const keys = [...new Set(list.flatMap((tk) => [...(tk.assignees || []), tk.creator]).filter(Boolean))];
       const s = session();
       if (keys.length && s?.profiles?.ensure) { try { await s.profiles.ensure(keys); } catch { /* Namen optional */ } }
-      pendingBox.chans = cs;
-      pendingBox.list = list.filter((tk) => tk.assignees.includes(me) && PENDING.includes(tk.status));
-    } catch { /* Karte bleibt beim letzten Stand */ }
+      pendingBox.me = me;
+      pendingBox.open = me ? list.filter((tk) => PENDING.includes(tk.status) && ((tk.assignees || []).length || tk.creator)) : [];
+    } catch { /* letzter Stand bleibt */ }
     finally { pendingBox.busy = false; pendingEmit(); }
   }
-  function PendingCard() {
+  // Offene Tickets, die zu dieser Person/ihrem DM-Paar gehoeren: ihr zugewiesen ODER von ihr erstellt/etikettiert.
+  const peerCount = (peers) => {
+    const me = pendingBox.me;
+    let n = 0, mine = false, channel = "";
+    for (const tk of pendingBox.open) {
+      const asg = tk.assignees || [];
+      const onPeer = asg.some((p) => peers.includes(p));
+      const onMe = Boolean(me && asg.includes(me));
+      if (!onPeer && !(onMe && tk.creator && peers.includes(tk.creator))) continue;
+      n += 1;
+      if (!channel) channel = tk.channel;
+      if (onMe) mine = true;
+    }
+    return { n, mine, channel };
+  };
+  function PendingRow({ Default, peers }) {
     useLocale();
     const [, force] = React.useState(0);
-    const [edit, setEdit] = React.useState(null);
-    const [err, setErr] = React.useState("");
     React.useEffect(() => {
       const f = () => force((n) => n + 1);
       pendingBox.subs.add(f);
       void refreshPending();
       return () => { pendingBox.subs.delete(f); };
     }, []);
-    const chanName = (id) => { const c = (pendingBox.chans ?? []).find((x) => x.id === id); return c ? kit.label(c) : "#" + String(id).slice(0, 8); };
-    const toneOf = (s2) => (s2 === "review" ? "var(--text-accent, #6366f1)" : s2 === "in_progress" ? "var(--text-warning, #d97706)" : "var(--text-metadata, #8b8b8b)");
-    const run = async (fn) => { setErr(""); try { const r = await fn(); void refreshPending(); return r; } catch (e) { setErr(String(e?.message ?? e)); throw e; } };
-    const list = pendingBox.list;
-    return h(React.Fragment, null,
-      list.length
-        ? h("div", { role: "list", style: { display: "grid", gap: "2px" } },
-            ...list.map((tk) => h("button", { key: tk.id, type: "button", role: "listitem", onClick: () => setEdit({ ticket: tk }), title: tk.title,
-              "aria-label": "#" + tk.shortId + " " + tk.title + " · " + st(tk.status),
-              style: { all: "unset", boxSizing: "border-box", width: "100%", cursor: "pointer", display: "flex", alignItems: "center", gap: "8px",
-                padding: "5px 8px", borderRadius: "var(--radius-control, 8px)" },
-              onMouseEnter: (e) => { e.currentTarget.style.background = "var(--affordance-subtle-hover, rgba(127,127,127,.12))"; },
-              onMouseLeave: (e) => { e.currentTarget.style.background = "transparent"; } },
-              h("span", { "aria-hidden": "true", style: { width: "6px", height: "6px", borderRadius: "999px", flex: "0 0 auto", background: toneOf(tk.status) } }),
-              h("span", { style: { minWidth: 0, flex: 1, display: "flex", flexDirection: "column", gap: "1px" } },
-                h("span", { className: "text-body-sm", style: { overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" } }, tk.title || "#" + tk.shortId),
-                h("span", { className: "text-caption", style: { color: "var(--text-metadata)", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" } },
-                  "#" + tk.shortId + " · " + st(tk.status) + " · " + chanName(tk.channel))))))
-        : h("p", { className: "text-caption", style: { ...muted, margin: "4px 8px" } }, t("side.empty")),
-      err ? h("p", { role: "alert", className: "uds-error", style: { margin: "4px 8px" } }, err) : null,
-      h(TicketDialog, {
-        open: Boolean(edit), ticket: edit?.ticket, tickets: list, channel: edit?.ticket?.channel ?? "", channelChoices: null,
-        onOpenTicket: (k) => setEdit({ ticket: k }),
-        onClose: () => setEdit(null),
-        onSave: (f) => run(() => store.update(edit.ticket, f)),
-        onCancelTicket: edit?.ticket ? () => run(() => store.update(edit.ticket, { status: "cancelled" })) : undefined,
-      }));
+    const { n, mine, channel } = peerCount(peers);
+    if (!n) return Default;
+    const label = mine ? t("side.badgeMine", { n }) : t("side.badge", { n });
+    const open = (e) => {
+      e.preventDefault();
+      e.stopPropagation();
+      if (channel) ctx.panels.requestOpen({ target: targetOf(channel), channelId: channel });
+    };
+    return h("div", { style: { position: "relative", display: "block" } }, Default,
+      h("button", { type: "button", title: label, "aria-label": label, onClick: open,
+        style: { position: "absolute", top: "50%", right: "6px", transform: "translateY(-50%)", zIndex: 2,
+          minWidth: "18px", height: "18px", padding: "0 5px", display: "inline-flex", alignItems: "center", justifyContent: "center",
+          cursor: "pointer", borderRadius: "999px", border: "none", fontSize: "11px", fontWeight: 600, lineHeight: 1,
+          background: mine ? "var(--text-accent, #6366f1)" : "var(--fill-subtle, rgba(127,127,127,.22))",
+          color: mine ? "#fff" : "var(--text-secondary, inherit)" } }, String(n)));
   }
-  const sidebar = ctx.reflect?.get?.("sidebarSections");
-  if (sidebar?.registerCard || sidebar?.register) {
+  const sideRows = ctx.reflect?.get?.("sidebarRows");
+  if (sideRows?.register) {
     ctx.effect(() => {
-      const state = { snapshot: () => ({ hidden: !pendingBox.list.length, metadata: pendingBox.list.length ? String(pendingBox.list.length) : undefined }),
-        subscribe: (f) => { pendingBox.subs.add(f); return () => { pendingBox.subs.delete(f); }; } };
-      const reg = sidebar.registerCard
-        ? sidebar.registerCard({ id: "pending", title: t("side.title"), icon: ICON, component: PendingCard, state, collapsible: true })
-        : sidebar.register({ version: 1, id: "pending", title: t("side.title"), icon: ICON,
-            rows: { snapshot: () => pendingBox.list.map((tk) => ({ id: tk.id, label: tk.title || "#" + tk.shortId, count: 1, status: st(tk.status) })), subscribe: (f) => { pendingBox.subs.add(f); return () => { pendingBox.subs.delete(f); }; } },
-            select: () => ({ version: 1, kind: "plugin", pluginId: "uds.tickets", pageId: "main" }) });
+      const reg = sideRows.register({ version: 1, id: "tickets-pending",
+        render: (row, Default) => {
+          if (row?.kind !== "dm" || !Default) return Default;
+          const peers = row.channel?.participants || [];
+          if (!peers.length) return Default;
+          return h(PendingRow, { Default, peers });
+        } });
       void refreshPending();
       const timer = setInterval(() => { if (!document.hidden) void refreshPending(); }, 15000);
       const onVis = () => { if (!document.hidden) void refreshPending(); };
