@@ -130,8 +130,7 @@ export function apply(ctx) {
   const agentStore = (client) => createStore(() => agentSession(client), t);
 
   // Mitglieder eines Kanals mit Namen; Agents nach ihrem Profil markiert.
-  async function members(channel) {
-    const s = session();
+  async function membersIn(s, channel) {
     const row = s?.channels?.list?.()?.channels?.find((c) => c.id === channel);
     const keys = [...new Set(row?.members ?? [])];
     if (keys.length && s.profiles?.ensure) { try { await s.profiles.ensure(keys); } catch { /* Namen optional */ } }
@@ -139,6 +138,7 @@ export function apply(ctx) {
     return keys.map((pk) => ({ pubkey: pk, name: prof.get(pk)?.name || pk.slice(0, 8), agent: Boolean(prof.get(pk)?.isAgent) }))
       .sort((a, b) => (a.agent - b.agent) || a.name.localeCompare(b.name, localeTag(locale)));
   }
+  const members = (channel) => membersIn(session(), channel);
   const profileOf = (pk) => session()?.profiles?.snapshot?.()?.get(pk);
   const agentOf = (people, pk) => people.find((p) => p.pubkey === pk)?.agent ?? Boolean(profileOf(pk)?.isAgent);
   function nameOf(people, pk) {
@@ -476,7 +476,12 @@ export function apply(ctx) {
       h("div", { style: { display: "flex", gap: "4px", alignItems: "center", minWidth: 0 } },
         h("div", { className: "uds-tk-labels", style: { display: "flex", flexWrap: "nowrap", gap: "4px", alignItems: "center", flex: "1 1 auto", minWidth: 0, overflowX: "auto", padding: "1px 0" } },
           pr.all ? h(kit.Badge, { key: "sub", title: t("board.subProgress", { done: pr.done, all: pr.all }), tone: pr.done === pr.all ? "success" : undefined }, `☑ ${pr.done}/${pr.all}`) : null,
-          ...tk.assignees.map((pk) => chip(nameOf(people, pk), agentOf(people, pk), pk))),
+          ...tk.assignees.map((pk) => chip(nameOf(people, pk), agentOf(people, pk), pk)),
+          tk.assignees.length < MAX_ASSIGNEES ? h("button", { type: "button", key: "add-tag",
+            onClick: (e) => { e.stopPropagation(); setEdit({ ticket: tk }); }, title: t("board.addAssignee"), "aria-label": t("board.addAssignee"),
+            style: { all: "unset", cursor: "pointer", flex: "0 0 auto", display: "inline-flex", alignItems: "center", justifyContent: "center",
+              width: "20px", height: "20px", borderRadius: "999px", border: "1px dashed var(--border-standard, rgba(127,127,127,.45))",
+              color: "var(--text-metadata, var(--text-secondary))", fontSize: "13px", lineHeight: 1 } }, "+") : null),
         h("span", { style: { marginLeft: "auto", flex: "0 0 auto" } },
           ui?.Menu ? h(ui.Menu, { "aria-label": t("board.changeStatus", { title: tk.title }), align: "end",
             items: [...STATUSES.filter((s) => s !== tk.status).map((s) => ({ label: "→ " + st(s), onSelect: () => move(tk, s) })),
@@ -651,7 +656,7 @@ export function apply(ctx) {
 
   ctx.agents.addInstructions({
     id: "usage",
-    text: "Tickets (kanban) belong to a channel. Tools tickets_*: list, create, change status/assignees/text, open the board next to the chat. You sign yourself; take tickets you work on (assignees with your pubkey, status in_progress) and set them to review with a proof link in the description — only a human moves a ticket from review to done (validation column). Every ticket has a short ID (#23df51, short_id) — use it to refer to the ticket in messages and in tickets_update. Split large tasks into subtickets (tickets_create with parent). The description is Markdown: links to threads (buzz://channel/<channel>?thread=<message>), PRs or files are rendered clickable.",
+    text: "Tickets (kanban) belong to a channel. Tools tickets_*: list, create, change status/assignees/text, open the board next to the chat. You sign yourself; take tickets you work on (assignees with your pubkey, status in_progress) and set them to review with a proof link in the description — only a human moves a ticket from review to done (validation column). Assignees are free tags: anyone may tag anyone in the channel (get pubkeys with tickets_members). Tag the person or people who must validate your work when you move a ticket to review; other agents and people tag you (add_assignees with your pubkey) when research, writing or execution is waiting for you. Several tags may sit on the same ticket, people and agents together. Every ticket has a short ID (#23df51, short_id) — use it to refer to the ticket in messages and in tickets_update. Split large tasks into subtickets (tickets_create with parent). The description is Markdown: links to threads (buzz://channel/<channel>?thread=<message>), PRs or files are rendered clickable.",
   });
 
   ctx.agents.addTool({
@@ -674,8 +679,27 @@ export function apply(ctx) {
   });
 
   ctx.agents.addTool({
+    name: "tickets_members",
+    description: "List channel members (pubkey, name, agent) to tag on tickets. Without channel: every channel you are a member of. Use the pubkeys with tickets_create/assignees or tickets_update/add_assignees.",
+    inputSchema: { type: "object", properties: { channel: { type: "string" } }, additionalProperties: false },
+    async call(client, context, args) {
+      const own = agentSession(client) ?? session();
+      const arg = typeof args?.channel === "string" ? args.channel.trim() : "";
+      const one = arg === "here" ? context?.channel : arg;
+      if (arg === "here" && !one) throw new Error(t("err.noConversation"));
+      const chans = one ? [{ id: one, name: "" }] : await agentChannels(client);
+      const out = [];
+      for (const c of chans.slice(0, 20)) {
+        const list = await membersIn(own, c.id);
+        if (list.length) out.push({ channel: c.id, ...(c.name ? { channel_name: c.name } : {}), members: list });
+      }
+      return reply(out);
+    },
+  });
+
+  ctx.agents.addTool({
     name: "tickets_create",
-    description: "Create a ticket in the channel (default: this conversation). assignees: pubkeys (hex) of channel members, people or agents, at most 4. parent: ID or short ID (#23df51) of a ticket; makes the new one a subticket (it lands in the parent's channel).",
+    description: "Create a ticket in the channel (default: this conversation). assignees: pubkeys (hex) of channel members, people or agents, at most 8 (see tickets_members for pubkeys). parent: ID or short ID (#23df51) of a ticket; makes the new one a subticket (it lands in the parent's channel).",
     inputSchema: {
       type: "object",
       properties: { title: { type: "string" }, description: { type: "string" }, status: statusArg, assignees: { type: "array", items: { type: "string" } }, channel: { type: "string" }, parent: { type: "string" } },
