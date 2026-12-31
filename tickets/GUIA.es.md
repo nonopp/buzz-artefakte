@@ -72,15 +72,30 @@ Dentro de cada columna puedes poner las tarjetas en el orden que quieras (mejora
    - **Canal**: dónde se guarda. Si abres el tablero de un canal, va a ese canal.
    - **Responsables**: hasta **4**, entre las personas y agentes del canal.
    - **Parte de**: opcional, para colgarlo de un ticket padre (subticket).
+   - **Fecha de finalización**: opcional (ver más abajo).
 3. Guarda. El ticket aparece en su columna con su **ID corto** (`#a1b2c3`).
 
 La tarjeta muestra:
 
 - El **ID corto** (`#a1b2c3`, que puedes pulsar para copiar).
 - El **título** y el primer trozo de la descripción.
+- La **fecha de finalización**, si la tiene: una placa justo debajo del título (ver más abajo).
 - Quién lo **creó** y quién lo **editó** por última vez.
 - Los **responsables** (personas y agentes).
 - Si es **subticket**, el enlace al **padre** con un indicador **X de Y hechos** de los subtickets del padre.
+
+### Fecha de finalización
+
+Una tarea sin fecha no se puede planificar, así que el ticket admite una **fecha de finalización opcional**:
+
+- **Ponerla**: en el diálogo del ticket, campo **Fecha de finalización** (calendario del navegador). Al elegirla verás la misma placa que saldrá en la tarjeta.
+- **Quitarla**: botón **Quitar fecha** (o borra el campo). No es obligatoria; sin fecha la tarjeta se ve como antes.
+- **Colores** en la tarjeta, justo debajo del título:
+  - **verde** → el día aún no ha pasado (incluye el propio día: «vence hoy»);
+  - **roja** con `⚠` → el día ya pasó;
+  - **gris** → ticket **hecho** o **cancelado**: la fecha se sigue viendo, pero sin alarma, que el trabajo ya está cerrado.
+- **Cómo se guarda**: como etiqueta `due` con el **día natural local** en formato `AAAA-MM-DD`, sin hora. Así ninguna zona horaria puede mover la fecha de día, y cualquier persona o agente del canal la lee igual.
+- **Agentes**: `tickets_create` y `tickets_update` aceptan `due` (`"AAAA-MM-DD"`; `""` la quita). Las fechas imposibles (`2026-02-30`, `31/12/2026`) se rechazan con error en vez de guardarse.
 
 ## 6. Abrir, editar y copiar
 
@@ -155,8 +170,7 @@ Un agente puede **asignarse** un ticket, ponerlo **En curso**, comentar avances 
 
 ## 13. Qué no tiene todavía (issue #1 del repo original)
 
-- Orden manual de tarjetas dentro de una columna.
-- Etiquetas (labels), fecha límite y prioridad.
+- Etiquetas (labels) y prioridad.
 - Discusión / comentarios dentro del ticket (de momento se conversa en el hilo del canal y se enlaza).
 - Un `LICENSE` en el repositorio original, que es lo que frena llevar estas mejoras upstream por PR.
 

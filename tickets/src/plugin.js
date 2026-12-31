@@ -1,6 +1,6 @@
 // UDS Tickets: Kanban-Board pro Kanal auf Buzz-Tasks (NIP-AR, type buzz.task).
 // Menschen und Agents sind gleichwertig: Agents signieren mit ihrem eigenen Schlüssel.
-import { createStore, STATUSES, MAX_ASSIGNEES, shortId, findTicket, sortColumn } from "./store.js";
+import { createStore, STATUSES, MAX_ASSIGNEES, shortId, findTicket, sortColumn, dayOf } from "./store.js";
 import { LOCALES, OVERRIDE_KEY, detectLocale, matchLocale, translator, localeTag } from "./i18n.js";
 import { buzzKit, ensureStyle } from "../../shared/buzz-kit.js";
 
@@ -224,12 +224,46 @@ export function apply(ctx) {
       dot(hue), (agent ? "🤖 " : "") + name);
   }
 
+  // Fälligkeit: lokaler Kalendertag (JJJJ-MM-TT) ohne Uhrzeit, damit die Zeitzone den Tag nicht
+  // verschiebt. Auf der Karte grün, wenn der Tag noch nicht vorbei ist, rot wenn er es ist;
+  // erledigte und abgebrochene Tickets bleiben neutral (kein Alarm für getane Arbeit).
+  const TODAY = () => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`; };
+  const closedTk = (status) => status === "done" || status === "cancelled";
+  function dueLabel(due) {
+    const d = dayOf(due);
+    if (!d) return "";
+    const [y, m, day] = due.split("-");
+    const dt = new Date(Number(y), Number(m) - 1, Number(day));
+    try {
+      return new Intl.DateTimeFormat(localeTag(locale), dt.getFullYear() === new Date().getFullYear()
+        ? { day: "2-digit", month: "short" } : { day: "2-digit", month: "short", year: "numeric" }).format(dt);
+    } catch { return due; }
+  }
+  const DUE_BG = { ok: "hsl(145 63% 32%)", late: "hsl(2 72% 46%)", muted: "var(--affordance-subtle-hover, rgba(127,127,127,.22))" };
+  // Ein Ticket als Fälligkeits-Plakette (null ohne Datum). past = Tag vorbei und Ticket offen.
+  function dueChip(tk, key) {
+    if (!tk?.due) return null;
+    const closed = closedTk(tk.status), today = TODAY();
+    const past = !closed && tk.due < today;
+    const label = dueLabel(tk.due);
+    const title = closed || past ? t(past ? "card.overdue" : "card.due", { date: label })
+      : tk.due === today ? t("card.dueToday", { date: label }) : t("card.due", { date: label });
+    return h("span", { key: key ?? "due", className: "uds-tk-due", "data-overdue": past ? "1" : "0", title,
+      style: { alignSelf: "flex-start", display: "inline-flex", alignItems: "center", gap: "4px", maxWidth: "100%",
+        padding: "1px 8px", borderRadius: "999px", fontSize: "var(--text-caption, 12px)", lineHeight: 1.55, fontWeight: 600,
+        whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis",
+        background: past ? DUE_BG.late : closed ? DUE_BG.muted : DUE_BG.ok, color: closed ? "inherit" : "#fff",
+        border: closed ? "1px solid var(--border-standard, rgba(127,127,127,.35))" : "1px solid transparent" } },
+      (past ? "⚠ " : "") + label);
+  }
+
   // ---------- Formular (Anlegen und Bearbeiten) ----------
   function TicketDialog({ open, ticket, channel: fixed, channelChoices, initialStatus, initialParent, tickets = [], onClose, onSave, onCancelTicket, onOpenTicket, onNewChild }) {
     const [parent, setParent] = React.useState("");
     const [chan, setChan] = React.useState("");
     const [people, setPeople] = React.useState([]);
     const [title, setTitle] = React.useState("");
+    const [due, setDue] = React.useState("");
     const [desc, setDesc] = React.useState("");
     const [descEdit, setDescEdit] = React.useState(true);
     const [status, setStatus] = React.useState("todo");
@@ -239,6 +273,7 @@ export function apply(ctx) {
     React.useEffect(() => {
       if (!open) return;
       setTitle(ticket?.title ?? ""); setDesc(ticket?.description ?? ""); setDescEdit(!ticket?.description); setStatus(ticket?.status ?? initialStatus ?? "todo");
+      setDue(ticket?.due ?? "");
       setAssignees(ticket?.assignees ?? []); setError(""); setBusy(false);
       const pre = initialParent ? tickets.find((t) => t.id === initialParent) : null;
       setParent(ticket?.parent ?? pre?.id ?? "");
@@ -254,7 +289,7 @@ export function apply(ctx) {
     const toggle = (pk) => setAssignees((a) => a.includes(pk) ? a.filter((x) => x !== pk) : a.length >= MAX_ASSIGNEES ? a : [...a, pk]);
     async function save() {
       setBusy(true); setError("");
-      try { await onSave({ title, description: desc, status, assignees, parent: parent || null }, chan); onClose(); }
+      try { await onSave({ title, description: desc, status, assignees, parent: parent || null, due: due || null }, chan); onClose(); }
       catch (e) { setError(String(e?.message ?? e)); } finally { setBusy(false); }
     }
     const statusMenu = ui?.Menu
@@ -318,9 +353,17 @@ export function apply(ctx) {
             h(Btn, { variant: descEdit ? "ghost" : "subtle", size: "sm", onClick: () => setDescEdit(false), "aria-pressed": !descEdit }, t("preview"))),
           descEdit ? descInput : descBox)
       : descInput);
+    // Fälligkeit: Datumsfeld (nativ, JJJJ-MM-TT) mit Vorschau-Plakette wie auf der Karte.
+    const dueField = h(FieldBox, { label: t("dlg.due") },
+      h("div", { style: { display: "flex", alignItems: "center", gap: "6px", flexWrap: "wrap" } },
+        h("input", { type: "date", value: due, onChange: (e) => setDue(e.target.value), "aria-label": t("dlg.dueAria"),
+          style: { ...selectStyle, width: "auto", minWidth: "165px" } }),
+        due ? h(Btn, { variant: "ghost", size: "sm", onClick: () => setDue("") }, t("dlg.dueClear")) : null,
+        dueChip({ due, status })));
     const body = h("div", { style: { display: "grid", gap: "var(--space-3, 12px)" } },
       channelField,
       h(FieldBox, { label: t("dlg.title") }, h(TextInput, { value: title, onValueChange: setTitle, maxLength: 200, placeholder: t("dlg.titlePlaceholder"), "aria-label": t("dlg.title") })),
+      dueField,
       descField,
       parentField,
       h("div", { style: { display: "flex", alignItems: "center", gap: "var(--space-2, 8px)" } }, h("span", { style: muted }, t("badge.status")), statusMenu),
@@ -469,6 +512,7 @@ export function apply(ctx) {
         style: { all: "unset", cursor: "pointer", fontSize: "var(--text-caption, 12px)", color: "var(--text-secondary)", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" } },
         t("board.partOf", { id: shortId(up.id), title: up.title })) : null,
       h("button", { type: "button", onClick: () => setEdit({ ticket: tk }), style: { all: "unset", cursor: "pointer", fontWeight: 600, lineHeight: 1.35, overflowWrap: "anywhere" } }, tk.title),
+      dueChip(tk),
       tk.description ? (Markdown
         ? h("div", { className: "uds-tk-carddesc", style: { ...muted, fontSize: "var(--text-body-sm, 13px)", lineHeight: 1.4, maxHeight: "2.9em", overflow: "hidden", overflowWrap: "anywhere" } },
             h(Markdown, { content: linkifyBuzz(tk.description), scale: "message", session: session() }))
@@ -648,6 +692,7 @@ export function apply(ctx) {
     const kids = list ? childrenOf(list, t.id) : [];
     return { id: t.id, short_id: "#" + shortId(t.id), title: t.title, status: t.status, assignees: t.assignees, creator: t.creator,
       ...(t.parent ? { parent: t.parent, parent_short_id: "#" + shortId(t.parent) } : {}),
+      ...(t.due ? { due: t.due } : {}),
       ...(kids.length ? { subtickets: kids.map((k) => ({ id: k.id, short_id: "#" + shortId(k.id), title: k.title, status: k.status })) } : {}),
       description: t.description, updated: new Date(t.updatedAt * 1000).toISOString() };
   };
@@ -656,7 +701,7 @@ export function apply(ctx) {
 
   ctx.agents.addInstructions({
     id: "usage",
-    text: "Tickets (kanban) belong to a channel. Tools tickets_*: list, create, change status/assignees/text, open the board next to the chat. You sign yourself; take tickets you work on (assignees with your pubkey, status in_progress) and set them to review with a proof link in the description — only a human moves a ticket from review to done (validation column). Assignees are free tags: anyone may tag anyone in the channel (get pubkeys with tickets_members). Tag the person or people who must validate your work when you move a ticket to review; other agents and people tag you (add_assignees with your pubkey) when research, writing or execution is waiting for you. Several tags may sit on the same ticket, people and agents together. Every ticket has a short ID (#23df51, short_id) — use it to refer to the ticket in messages and in tickets_update. Split large tasks into subtickets (tickets_create with parent). The description is Markdown: links to threads (buzz://channel/<channel>?thread=<message>), PRs or files are rendered clickable.",
+    text: "Tickets (kanban) belong to a channel. Tools tickets_*: list, create, change status/assignees/text, open the board next to the chat. You sign yourself; take tickets you work on (assignees with your pubkey, status in_progress) and set them to review with a proof link in the description — only a human moves a ticket from review to done (validation column). Assignees are free tags: anyone may tag anyone in the channel (get pubkeys with tickets_members). Tag the person or people who must validate your work when you move a ticket to review; other agents and people tag you (add_assignees with your pubkey) when research, writing or execution is waiting for you. Several tags may sit on the same ticket, people and agents together. Every ticket has a short ID (#23df51, short_id) — use it to refer to the ticket in messages and in tickets_update. Split large tasks into subtickets (tickets_create with parent). Optional due date: pass due as YYYY-MM-DD (local calendar day) to tickets_create or tickets_update, \"\" clears it; the board shows it right under the title, green until the day is over and red once it has passed (done/cancelled tickets stay neutral). The description is Markdown: links to threads (buzz://channel/<channel>?thread=<message>), PRs or files are rendered clickable.",
   });
 
   ctx.agents.addTool({
@@ -699,16 +744,17 @@ export function apply(ctx) {
 
   ctx.agents.addTool({
     name: "tickets_create",
-    description: "Create a ticket in the channel (default: this conversation). assignees: pubkeys (hex) of channel members, people or agents, at most 8 (see tickets_members for pubkeys). parent: ID or short ID (#23df51) of a ticket; makes the new one a subticket (it lands in the parent's channel).",
+    description: "Create a ticket in the channel (default: this conversation). assignees: pubkeys (hex) of channel members, people or agents, at most 8 (see tickets_members for pubkeys). parent: ID or short ID (#23df51) of a ticket; makes the new one a subticket (it lands in the parent's channel). due: optional due date as YYYY-MM-DD.",
     inputSchema: {
       type: "object",
-      properties: { title: { type: "string" }, description: { type: "string" }, status: statusArg, assignees: { type: "array", items: { type: "string" } }, channel: { type: "string" }, parent: { type: "string" } },
+      properties: { title: { type: "string" }, description: { type: "string" }, status: statusArg, assignees: { type: "array", items: { type: "string" } }, channel: { type: "string" }, parent: { type: "string" }, due: { type: "string" } },
       required: ["title"], additionalProperties: false,
     },
     async call(client, context, args) {
       const up = typeof args?.parent === "string" && args.parent.trim() ? (await resolve(client, context, args, args.parent.trim())).ticket : null;
       const t = await agentStore(client).create(up ? up.channel : chan(args, context), {
         title: need(args, "title"), description: args.description ?? "", status: args.status ?? "todo", assignees: hex(args.assignees), parent: up?.id,
+        ...(typeof args.due === "string" && args.due.trim() ? { due: args.due.trim() } : {}),
       }, client?.signal);
       return reply({ ...view(t), channel: t.channel, target: targetOf(t.channel) });
     },
@@ -716,13 +762,13 @@ export function apply(ctx) {
 
   ctx.agents.addTool({
     name: "tickets_update",
-    description: "Change a ticket. id: full ID or short ID (#23df51). channel optional (otherwise it is looked up everywhere). Fields: status, title, description, assignees (replaces the list) or add_assignees/remove_assignees, parent (ID/short ID of the parent ticket in the same channel; \"\" detaches it). Concurrent changes by others are preserved.",
+    description: "Change a ticket. id: full ID or short ID (#23df51). channel optional (otherwise it is looked up everywhere). Fields: status, title, description, assignees (replaces the list) or add_assignees/remove_assignees, parent (ID/short ID of the parent ticket in the same channel; \"\" detaches it), due (YYYY-MM-DD; \"\" clears it). Concurrent changes by others are preserved.",
     inputSchema: {
       type: "object",
       properties: {
         id: { type: "string" }, channel: { type: "string" }, status: statusArg, title: { type: "string" }, description: { type: "string" },
         assignees: { type: "array", items: { type: "string" } }, add_assignees: { type: "array", items: { type: "string" } }, remove_assignees: { type: "array", items: { type: "string" } },
-        parent: { type: "string" },
+        parent: { type: "string" }, due: { type: "string" },
       },
       required: ["id"], additionalProperties: false,
     },

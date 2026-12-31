@@ -4,7 +4,8 @@
 // creator (Unterzeichner der ersten Fassung, wird weitergetragen), via (Agent, nur Hinweis),
 // parent (UUID des Elterntickets im selben Kanal; UDS-Erweiterung, NIP-AR erlaubt Client-Tags),
 // order (Nummer für die manuelle Reihenfolge in der Spalte; UDS-Erweiterung, fehlt sie,
-// gilt wie bisher „zuletzt geändert zuerst").
+// gilt wie bisher „zuletzt geändert zuerst"),
+// due (Fälligkeitstag als lokales Datum JJJJ-MM-TT; UDS-Erweiterung, optional).
 // Unbekannte Tags und Inhaltsfelder anderer Clients bleiben beim Bearbeiten erhalten (NIP-AR „Client behavior“).
 // root (Gesprächsanker) zählt mit zu den erhaltenen Tags; auth-Tags gehören zur alten Fassung und fallen weg.
 // Kurz-ID: die ersten 6 Hex-Zeichen der UUID (#23df51), nur Anzeige und Suche.
@@ -27,7 +28,18 @@ const HEX64 = /^[0-9a-f]{64}$/;
 const en = translator("en");
 
 const tag = (e, n) => e?.tags?.find((t) => t[0] === n)?.[1];
-const KNOWN = new Set(["ar", "d", "h", "type", "title", "op", "prev", "status", "assignee", "creator", "via", "parent", "order", "auth"]);
+const KNOWN = new Set(["ar", "d", "h", "type", "title", "op", "prev", "status", "assignee", "creator", "via", "parent", "order", "due", "auth"]);
+// Fälligkeitsdatum: lokaler Kalendertag JJJJ-MM-TT (kein Zeitstempel, damit die Zeitzone
+// den Tag nicht verschiebt). dayOf() gibt den Tag zurück oder undefined.
+const DAY = /^(\d{4})-(\d{2})-(\d{2})$/;
+export function dayOf(value) {
+  const s = typeof value === "string" ? value.trim() : "";
+  const m = DAY.exec(s);
+  if (!m) return undefined;
+  const y = Number(m[1]), mo = Number(m[2]), d = Number(m[3]);
+  const dt = new Date(y, mo - 1, d);
+  return dt.getFullYear() === y && dt.getMonth() === mo - 1 && dt.getDate() === d ? s : undefined;
+}
 // Schrittweite beim Durchnummerieren einer Spalte; dazwischen wird der Mittelwert gebildet.
 export const ORDER_STEP = 1000;
 export const shortId = (id) => String(id ?? "").replace(/-/g, "").slice(0, 6);
@@ -63,6 +75,7 @@ export function ticketOf(event) {
     via: HEX64.test(via ?? "") ? via : undefined,
     parent: UUID.test(parent ?? "") && parent !== id ? parent : undefined,
     order: Number.isFinite(orderNum) ? orderNum : undefined,
+    due: dayOf(tag(event, "due")),
     shortId: shortId(id),
     extraTags: (event.tags ?? []).filter((t) => !KNOWN.has(t[0])),
     extraContent,
@@ -104,7 +117,9 @@ function checked(f, t = en) {
   if (parent && !UUID.test(parent)) throw new Error(t("err.parentInvalid"));
   const order = f.order === undefined || f.order === null || f.order === "" ? undefined : Number(f.order);
   if (order !== undefined && !Number.isFinite(order)) throw new Error(t("err.orderInvalid"));
-  return { title, description: String(f.description ?? ""), status: f.status, images: f.images ?? [], assignees, parent, order };
+  const due = f.due === undefined || f.due === null || f.due === "" ? undefined : dayOf(f.due);
+  if (f.due && !due) throw new Error(t("err.dueInvalid"));
+  return { title, description: String(f.description ?? ""), status: f.status, images: f.images ?? [], assignees, parent, order, due };
 }
 
 const isConflict = (e) => /conflict|prev|current revision|stale|outdated/i.test(String(e?.message ?? e));
@@ -143,6 +158,7 @@ export function createStore(getSession, t = en) {
         ...(via ? [["via", via]] : []),
         ...(f.parent ? [["parent", f.parent]] : []),
         ...(f.order !== undefined ? [["order", String(f.order)]] : []),
+        ...(f.due ? [["due", f.due]] : []),
         ...(base?.extraTags ?? []),
       ],
     }, ac);

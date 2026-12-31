@@ -43,7 +43,15 @@ Lo que hace la fork:
 
 **Forma correcta**: `buzz://message?channel=…&id=…&thread=…`. La forma canónica **no lleva dominio dentro**: poner `buzz:` delante del dominio (`buzz://<relay>/open/…`) da error.
 
-### 4. Documentación
+### 4. Fecha de finalización (opcional)
+
+Una tarea sin fecha no se planifica. El ticket admite una fecha de finalización **opcional**: se pone en el diálogo (campo de fecha, con **Quitar fecha** y vista previa de la placa) o, desde un agente, con `due` en `tickets_create` / `tickets_update` (`""` la quita).
+
+- En la tarjeta sale **justo debajo del título**, como una placa: **verde** mientras el día no ha pasado, **roja** con `⚠` cuando ya pasó. Los tickets **hechos** o **cancelados** la muestran en gris: el trabajo ya está cerrado y no tiene sentido seguir gritando.
+- Se guarda como etiqueta `due` con el **día natural local** (`AAAA-MM-DD`), sin hora: ninguna zona horaria puede mover la fecha de día.
+- Una fecha imposible (`2026-02-30`) o mal escrita (`31/12/2026`) se rechaza con error; no se escribe nada.
+
+### 5. Documentación
 
 - README **en inglés** (`README.md`, portada), **español** (`README.es.md`) y **alemán original** (`README.de.md`).
 - Guía de uso en español: `tickets/GUIA.es.md`.
@@ -69,10 +77,10 @@ Instala, **recarga Buzz** (⌘R) y abre **Tickets** en el menú `…` de un cana
 
 ## Estado y pendientes
 
-Mejoras ya en `nonopp/main`: i18n, **orden manual de tarjetas dentro de una columna**, Markdown, `buzz://` + pegado y la sesión del enlace. **Pendiente de upstream** (issues abiertos en <https://github.com/UDS-Potsdam-Innovation-Lab/buzz-artefakte/issues>):
+Mejoras ya en `nonopp/main`: i18n, **orden manual de tarjetas dentro de una columna**, Markdown, `buzz://` + pegado, la sesión del enlace y la **fecha de finalización opcional**. **Pendiente de upstream** (issues abiertos en <https://github.com/UDS-Potsdam-Innovation-Lab/buzz-artefakte/issues>):
 
 - #2: que el Markdown del host haga que los enlaces `buzz://` funcionen directamente con la propuesta de `session`.
-- #1: lo que queda de la lista —etiquetas, fecha límite, prioridad y discusión dentro del ticket— (el orden manual ya está hecho en la fork y propuesto en el issue).
+- #1: lo que queda de la lista —etiquetas, prioridad y discusión dentro del ticket— (el orden manual y la fecha límite ya están hechos en la fork y propuestos en el issue).
 - Añadir un archivo `LICENSE` en el repositorio original, que es lo que permite formalizar las mejoras upstream.
 
 > **Idea clave**: Tickets es un tablero que vive en el canal y comparte permisos con él; la fork arregla que los enlaces a hilos de Buzz abran de verdad el hilo, y lo documenta en tres idiomas.
