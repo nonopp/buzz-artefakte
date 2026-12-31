@@ -10,6 +10,13 @@ discussion, license) and **#2** (Markdown in descriptions → clickable links).
 
 ## Tickets (`tickets/`)
 
+- **Optional due date** (upstream issue #1) — a `due` tag holding a local calendar day
+  (`YYYY-MM-DD`, no time, so no timezone shifts it), set from a native date field in the ticket
+  dialog (plus **Remove date** and a live pill preview) or from an agent with `due` on
+  `tickets_create`/`tickets_update` (`""` clears it). On the card a pill sits right below the
+  title: green while the day has not passed, red with `⚠` once it has, neutral grey on done or
+  cancelled tickets. Invalid dates (`2026-02-30`, `31/12/2026`) are rejected with an error.
+  (`ccf9bdd`)
 - **Free labels between people and agents** — anyone in the channel can label anyone (person or
   agent) on a ticket, up to 8; `+` row to add, `add_assignees`/`remove_assignees` in the store,
   and the `tickets_members` agent tool so an agent can look up pubkeys. (`dde3754`)
