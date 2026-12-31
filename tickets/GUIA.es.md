@@ -79,7 +79,7 @@ La tarjeta muestra:
 
 - El **ID corto** (`#a1b2c3`, que puedes pulsar para copiar).
 - El **título** y el primer trozo de la descripción.
-- La **fecha de finalización**, si la tiene: una placa justo debajo del título (ver más abajo).
+- La **fecha de finalización**, si la tiene: una placa en la fila de arriba, junto al ID y el canal (ver más abajo).
 - Quién lo **creó** y quién lo **editó** por última vez.
 - Los **responsables** (personas y agentes).
 - Si es **subticket**, el enlace al **padre** con un indicador **X de Y hechos** de los subtickets del padre.
@@ -90,7 +90,7 @@ Una tarea sin fecha no se puede planificar, así que el ticket admite una **fech
 
 - **Ponerla**: en el diálogo del ticket, campo **Fecha de finalización** (calendario del navegador). Al elegirla verás la misma placa que saldrá en la tarjeta.
 - **Quitarla**: botón **Quitar fecha** (o borra el campo). No es obligatoria; sin fecha la tarjeta se ve como antes.
-- **Colores** en la tarjeta, justo debajo del título:
+- **Colores** en la tarjeta, en esa fila de arriba:
   - **verde** → el día aún no ha pasado (incluye el propio día: «vence hoy»);
   - **roja** con `⚠` → el día ya pasó;
   - **gris** → ticket **hecho** o **cancelado**: la fecha se sigue viendo, pero sin alarma, que el trabajo ya está cerrado.

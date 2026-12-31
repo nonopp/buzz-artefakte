@@ -13,7 +13,7 @@
 - **Global "All channels" board**: brings together the tickets from every channel you're in.
 - **Four columns**: Open, In progress, Done and Cancelled. The status changes by **dragging** the card or from the card's `…` menu.
 - **Manual order within a column**: drag a card onto the upper or lower half of another one (a coloured line shows where it will land) or use **↑ Move up / ↓ Move down** in the `…` menu. Dropping on the column background sends it to the end. New tickets appear on top; the order is stored on the ticket itself (`order` tag) and everybody in the channel sees it.
-- **Card**: short ID (`#a1b2c3`), title, the first lines of the description, creator, last editor, assignees and, if it's a sub-ticket, a link to the parent with the progress (e.g. *2 of 3 done*). If the ticket has a **due date**, a coloured pill sits right below the title: green while the day has not passed, red once it has.
+- **Card**: short ID (`#a1b2c3`), title, the first lines of the description, creator, last editor, assignees and, if it's a sub-ticket, a link to the parent with the progress (e.g. *2 of 3 done*). If the ticket has a **due date**, a coloured pill sits in the top row, next to the short ID and channel: green while the day has not passed, red once it has.
 - **Ticket dialog**: title, description, status, assignees (max **4**), parent, **+ Subticket**, **Cancel ticket** and copy ID.
 - **Search** by title or by `#ID`, plus an **Only mine** filter.
 - **Assignees**: people and agents in the channel.
@@ -49,7 +49,7 @@ What the fork does:
 
 A task without a date cannot be planned. Tickets accept an **optional** due date: set it in the dialog (date field, with **Remove date** and a pill preview) or, from an agent, with `due` on `tickets_create` / `tickets_update` (`""` clears it).
 
-- On the card it sits **right below the title** as a pill: **green** while the day has not passed, **red** with a `⚠` once it has. **Done** or **cancelled** tickets show it in grey: the work is closed and there is no point in keeping the alarm on.
+- On the card it sits in the **top row, next to the short ID and channel**, as a pill: **green** while the day has not passed, **red** with a `⚠` once it has. **Done** or **cancelled** tickets show it in grey: the work is closed and there is no point in keeping the alarm on.
 - Stored as a `due` tag with the **local calendar day** (`YYYY-MM-DD`), no time: no timezone can shift it.
 - An impossible date (`2026-02-30`) or a badly written one (`31/12/2026`) is rejected with an error; nothing is written.
 

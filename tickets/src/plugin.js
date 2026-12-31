@@ -249,7 +249,7 @@ export function apply(ctx) {
     const title = closed || past ? t(past ? "card.overdue" : "card.due", { date: label })
       : tk.due === today ? t("card.dueToday", { date: label }) : t("card.due", { date: label });
     return h("span", { key: key ?? "due", className: "uds-tk-due", "data-overdue": past ? "1" : "0", title,
-      style: { alignSelf: "flex-start", display: "inline-flex", alignItems: "center", gap: "4px", maxWidth: "100%",
+      style: { flex: "0 0 auto", display: "inline-flex", alignItems: "center", gap: "4px", maxWidth: "100%",
         padding: "1px 8px", borderRadius: "999px", fontSize: "var(--text-caption, 12px)", lineHeight: 1.55, fontWeight: 600,
         whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis",
         background: past ? DUE_BG.late : closed ? DUE_BG.muted : DUE_BG.ok, color: closed ? "inherit" : "#fff",
@@ -507,12 +507,12 @@ export function apply(ctx) {
     },
       h("div", { style: { display: "flex", alignItems: "center", gap: "6px", minWidth: 0 } },
         h(IdChip, { ticket: tk, onMenu: openIdMenu }),
-        all ? h("span", { style: { maxWidth: "100%", overflow: "hidden" } }, h(kit.Badge, { title: t("badge.channel") }, chanName(tk.channel))) : null),
+        all ? h("span", { style: { flex: "0 1 auto", minWidth: 0, maxWidth: "100%", overflow: "hidden" } }, h(kit.Badge, { title: t("badge.channel") }, chanName(tk.channel))) : null,
+        dueChip(tk)),
       up ? h("button", { type: "button", onClick: () => setEdit({ ticket: up }), title: t("board.openParent"),
         style: { all: "unset", cursor: "pointer", fontSize: "var(--text-caption, 12px)", color: "var(--text-secondary)", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" } },
         t("board.partOf", { id: shortId(up.id), title: up.title })) : null,
       h("button", { type: "button", onClick: () => setEdit({ ticket: tk }), style: { all: "unset", cursor: "pointer", fontWeight: 600, lineHeight: 1.35, overflowWrap: "anywhere" } }, tk.title),
-      dueChip(tk),
       tk.description ? (Markdown
         ? h("div", { className: "uds-tk-carddesc", style: { ...muted, fontSize: "var(--text-body-sm, 13px)", lineHeight: 1.4, maxHeight: "2.9em", overflow: "hidden", overflowWrap: "anywhere" } },
             h(Markdown, { content: linkifyBuzz(tk.description), scale: "message", session: session() }))

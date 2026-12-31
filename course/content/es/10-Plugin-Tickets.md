@@ -47,7 +47,7 @@ Lo que hace la fork:
 
 Una tarea sin fecha no se planifica. El ticket admite una fecha de finalización **opcional**: se pone en el diálogo (campo de fecha, con **Quitar fecha** y vista previa de la placa) o, desde un agente, con `due` en `tickets_create` / `tickets_update` (`""` la quita).
 
-- En la tarjeta sale **justo debajo del título**, como una placa: **verde** mientras el día no ha pasado, **roja** con `⚠` cuando ya pasó. Los tickets **hechos** o **cancelados** la muestran en gris: el trabajo ya está cerrado y no tiene sentido seguir gritando.
+- En la tarjeta sale en la **fila de arriba, junto al ID corto y el canal**, como una placa: **verde** mientras el día no ha pasado, **roja** con `⚠` cuando ya pasó. Los tickets **hechos** o **cancelados** la muestran en gris: el trabajo ya está cerrado y no tiene sentido seguir gritando.
 - Se guarda como etiqueta `due` con el **día natural local** (`AAAA-MM-DD`), sin hora: ninguna zona horaria puede mover la fecha de día.
 - Una fecha imposible (`2026-02-30`) o mal escrita (`31/12/2026`) se rechaza con error; no se escribe nada.
 
