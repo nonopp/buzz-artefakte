@@ -92,6 +92,12 @@ The [fork's wiki](https://github.com/nonopp/buzz-artefakte/wiki) is a hands-on B
 
 The same wiki can be read inside Buzz with the `uds.course` plugin (folder `course/dist`): it adds a **Curso de Buzz** tab with the chapter index, a Spanish/English selector and page-to-page navigation. Content lives in `course/content/es` and `course/content/en`; `npm run build` rebuilds the bundle and aborts if it exceeds 8 MiB.
 
+## Changelog, licensing and staying in sync with upstream
+
+- [`CHANGELOG.md`](CHANGELOG.md) — every fork change, with its commit (`git log master..nonopp/main` is the authoritative list).
+- **Licensing**: upstream has no `LICENSE` file (asked for in upstream issue #1, MIT or Apache-2.0). Until the authors add one, all rights stay with them: this fork is published for use and inspection, not for relicensing, and no PRs are sent upstream.
+- `tools/sync-upstream.sh` (dry run) reports whether upstream has moved ahead; `tools/sync-upstream.sh --apply` fast-forwards `master`, rebases `nonopp/main` onto it and rebuilds `tickets` and `course`. It never pushes — `git push fork nonopp/main` stays manual.
+
 ---
 
 *English translation of the original `README.md` (German, now [`README.de.md`](README.de.md)). Where they differ, the original German text wins.*
